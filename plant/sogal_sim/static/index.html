@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Sogal Control Room</title>
+        <link rel="stylesheet" href="/static/style.css" />
+    </head>
+    <body>
+        <header class="topbar">
+            <div class="brand">
+                <span class="mark">SOGAL</span>
+                <span class="subtitle"
+                    >solar &middot; gas hot water &middot; control room</span
+                >
+            </div>
+            <span class="htmx-indicator" id="htmx-indicator">updating</span>
+        </header>
+
+        <main>
+            <div
+                id="live"
+                class="live"
+                hx-get="/fragment/live"
+                hx-trigger="every 1s"
+                hx-swap="innerHTML"
+            >
+                {{live}}
+            </div>
+
+            <section class="panel">
+                <h2>
+                    Operator
+                    <span class="hint"
+                        >nudges and faults act on the plant or pins</span
+                    >
+                </h2>
+                <div id="controls">{{controls}}</div>
+            </section>
+        </main>
+
+        <script src="/static/htmx.min.js"></script>
+        <script>
+            document.body.addEventListener("htmx:beforeRequest", function () {
+                document.getElementById("htmx-indicator").classList.add("show");
+            });
+            document.body.addEventListener("htmx:afterRequest", function () {
+                document
+                    .getElementById("htmx-indicator")
+                    .classList.remove("show");
+            });
+        </script>
+    </body>
+</html>

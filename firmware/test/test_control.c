@@ -1,0 +1,66 @@
+/* cc -std=c11 -Wall -Wextra test_control.c control.c -o test && ./test */
+#include <assert.h>
+#include <stdio.h>
+#include "control.h"
+
+static regime_t run(regime_fsm_t *f, regime_in_t in, int seconds)
+{
+    for (int i = 0; i < seconds; i++)
+        regime_step(f, &in, 1.0f);
+    return f->state;
+}
+
+static void test_regimes(void)
+{
+    regime_fsm_t f;
+    regime_init(&f);
+    regime_in_t hot = { 60, true, false };
+
+    assert(run(&f, hot, 119) == REG_GAS_ONLY); /* dwell */
+    assert(run(&f, hot, 1) == REG_TRIM);
+    assert(run(&f, hot, 120) == REG_BLEND);
+
+    regime_in_t band = { 45, true, false };    /* hysteresis */
+    assert(run(&f, band, 600) == REG_BLEND);
+
+    regime_in_t stale = { 60, false, false };
+    assert(run(&f, stale, 1) == REG_GAS_ONLY);
+
+    regime_in_t bad = { 60, true, true };
+    assert(run(&f, bad, 1) == REG_FAULT);
+    assert(run(&f, hot, 59) == REG_FAULT);
+    assert(run(&f, hot, 1) == REG_GAS_ONLY);
+}
+
+/* Crude plant: ideal mixing plus a 5 s sensor lag. */
+static void test_mixer(float hot_c)
+{
+    mixer_t m;
+    mixer_init(&m);
+    mixer_in_t in = { 42, hot_c, 12, 12, 6 };
+
+    for (int i = 0; i < 200; i++) /* home to cold */
+        mixer_step(&m, REG_GAS_ONLY, &in, 1.0f);
+    assert(m.pos == 0.0f);
+
+    float peak = 0;
+    for (int i = 0; i < 600; i++) {
+        mixer_step(&m, REG_BLEND, &in, 1.0f);
+        float ideal = in.cold_c + m.pos * (in.hot_c - in.cold_c);
+        in.mix_c += (ideal - in.mix_c) / 5.0f;
+        if (in.mix_c > peak)
+            peak = in.mix_c;
+    }
+    printf("hot %.0f: final %.2f, peak %.2f\n", hot_c, in.mix_c, peak);
+    assert(in.mix_c > 41.0f && in.mix_c < 43.0f);
+    assert(peak < 44.0f);
+}
+
+int main(void)
+{
+    test_regimes();
+    test_mixer(48);
+    test_mixer(60);
+    puts("all tests passed");
+    return 0;
+}
