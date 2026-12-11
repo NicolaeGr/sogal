@@ -71,9 +71,14 @@ def rich(text, size=24, bold=False):
 
 
 def para(inner, jc="both", first=709, before=0, after=120, line=300, left=0,
-         style=None, extra=""):
+         style=None, extra="", hanging=0):
     st = '<w:pStyle w:val="%s"/>' % style if style else ""
-    ind = '<w:ind w:left="%d" w:firstLine="%d"/>' % (left, first) if (first or left) else ""
+    if hanging:
+        ind = '<w:ind w:left="%d" w:hanging="%d"/>' % (left, hanging)
+    elif first or left:
+        ind = '<w:ind w:left="%d" w:firstLine="%d"/>' % (left, first)
+    else:
+        ind = ""
     return ('<w:p><w:pPr>%s%s<w:spacing w:before="%d" w:after="%d" w:line="%d" w:lineRule="auto"/>'
             '%s<w:jc w:val="%s"/></w:pPr>%s</w:p>' % (st, extra, before, after, line, ind, jc, inner))
 
@@ -114,9 +119,8 @@ class Doc:
             num_id = 900
         for it in items:
             self.parts.append(para(
-                rich(it), first=0, after=60,
-                extra='<w:numPr><w:ilvl w:val="0"/><w:numId w:val="%d"/></w:numPr>'
-                      '<w:ind w:left="1069" w:hanging="360"/>' % num_id))
+                rich(it), first=0, after=60, left=1069, hanging=360,
+                extra='<w:numPr><w:ilvl w:val="0"/><w:numId w:val="%d"/></w:numPr>' % num_id))
 
     def caption(self, label, text, keep_next=False):
         kn = "<w:keepNext/>" if keep_next else ""

@@ -747,7 +747,37 @@ BIBLIOGRAFIE = [
 
 # ------------------------------------------------------------ scenarii
 
-VERDICT = {}
+VERDICT = {
+    "baseline": "trecut",
+    "senzor_b": "trecut",
+}
+
+OBSERVATII = {
+    "baseline": [
+        "Nodul B trece în TRIM la 120 s și în BLEND la 240 s, adică imediat ce expiră "
+        "timpii minimi în stare. Vana pornește din poziția estimată de 100 %, coboară spre "
+        "apă rece în GAS_ONLY, apoi în TRIM se deschide din nou spre solar.",
+        "Pe la 210 s apa amestecată atinge consemnul și încălzitorul pe gaz se stinge: "
+        "TMV-ul limitează apa solară la 48 °C, peste consemn, deci gazul nu mai are ce "
+        "completa. Până la sfârșitul testului gazul nu s-a mai aprins.",
+        "În BLEND T_amestec rămâne la 42,3 °C, în interiorul zonei moarte de ±0,5 °C, iar "
+        "vana stă nemișcată la circa 81 %. Eroarea medie în BLEND este 0,33 °C.",
+        "La 480 s consemnul de 45 °C ajunge la Nodul B prin MQTT; vana se deschide în circa "
+        "12 s până la 91 %, iar T_amestec se stabilizează la 45,3 °C. Eroarea maximă de "
+        "2,69 °C din măsurători este chiar saltul de consemn, nu o abatere a reglării.",
+    ],
+    "senzor_b": [
+        "În aceeași secundă în care senzorul de amestec dispare (360 s), Nodul B trece din "
+        "BLEND în FAULT, fără să aștepte evaluarea de 5 s a regimului, iar vana începe să se "
+        "închidă spre apă rece.",
+        "Când apa amestecată se răcește, încălzitorul pe gaz se aprinde (circa 375 s), așa "
+        "că la robinet apa rămâne la 45 °C. T_ieșire maximă pe tot testul a fost 45,0 °C: "
+        "defectul nu a produs nicio creștere a temperaturii.",
+        "Senzorul revine la 420 s, iar Nodul B iese din FAULT la 480 s, după exact 60 s "
+        "fără defect, în GAS_ONLY. La 600 s, după timpul minim de 120 s în stare, trece din "
+        "nou în TRIM.",
+    ],
+}
 
 SCENARII = [
     ("baseline", "Funcționare normală și schimbarea consemnului",
@@ -815,6 +845,9 @@ def _scenarii(d, n, results: Path):
                 if items:
                     d.p("**%s:**" % name, first=0, after=60)
                     d.bullets(items)
+        if key in OBSERVATII:
+            d.p("**Observații:**", first=0, after=60)
+            d.bullets(OBSERVATII[key])
         _scenarii.done.append((key, title, sec))
 
 
