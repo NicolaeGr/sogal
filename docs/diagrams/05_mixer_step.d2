@@ -1,0 +1,40 @@
+# mixer_step(), firmware/lib/Control/src/control.c
+...@style
+(** -> **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+(** <-> **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+(** -- **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+(** <- **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+direction: down
+
+start: "mixer_step()" {class: term}
+qr: "Regim GAS_ONLY\nsau FAULT?" {class: dec}
+cold: "integrala = 0\nțintă = 0 (toată apa rece)" {class: proc}
+ff: "Precompensare din ecuația amestecului:\nu_ff = (T_consemn − T_rece) / (T_cald − T_rece),\nlimitată la 0…1" {class: proc}
+qflow: "Debit < 1 L/min?" {class: dec}
+noflow: "Senzorul de amestec nu e actual:\nintegrala = 0, țintă = u_ff" {class: proc}
+err: "e = T_consemn − T_amestec" {class: proc}
+qdb: "|e| < 0,5 °C?" {class: dec}
+dead: "Zonă moartă: țintă = u_ff" {class: proc}
+pi: "u = u_ff + Kp·e + integrala\nțintă = u limitat la 0…1" {class: proc}
+qaw: "Fără saturație și\nvana poate urma\nîn acest pas?" {class: dec}
+integ: "integrala += Ki·e·dt\n(limitată la ±0,3)" {class: proc}
+drive: "Acționare spre țintă:\ndiferența < 1 % și nu e la capăt de cursă → stop,\naltfel poziția estimată se mută cu dt / 120 s\nîn sensul diferenței" {class: proc}
+ret: "Returnează sensul: +1, −1 sau 0" {class: term}
+
+start -> qr
+qr -> cold: Da
+qr -> ff: Nu
+cold -> drive
+ff -> qflow
+qflow -> noflow: Da
+qflow -> err: Nu
+noflow -> drive
+err -> qdb
+qdb -> dead: Da
+qdb -> pi: Nu
+dead -> drive
+pi -> qaw
+qaw -> integ: Da
+qaw -> drive: Nu
+integ -> drive
+drive -> ret

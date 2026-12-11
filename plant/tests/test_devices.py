@@ -132,9 +132,6 @@ class TestRelays(unittest.TestCase):
         r.mixer_open = r.mixer_close = True
         self.assertEqual(r.valve_dir, 0)
 
-    def test_pump_unknown_until_driven(self):
-        self.assertIsNone(RelayState().pump)
-
     def test_level_mapping(self):
         self.assertEqual(relay_level(True), board.RELAY_ACTIVE_HIGH)
         self.assertEqual(relay_level(False), not board.RELAY_ACTIVE_HIGH)
@@ -150,7 +147,7 @@ class TestPinMap(unittest.TestCase):
         self.assertEqual(len(b), 4)
 
     def test_relay_pins_are_in_the_watch_mask(self):
-        for pin in (board.B_MIX_OPEN_PIN, board.B_MIX_CLOSE_PIN, board.B_PUMP_PIN):
+        for pin in (board.B_MIX_OPEN_PIN, board.B_MIX_CLOSE_PIN):
             self.assertTrue(board.B_WATCHED_PINS & (1 << pin))
 
 

@@ -25,6 +25,8 @@ from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
+from .schematic import render as render_schematic
+
 TOPIC_ROOT = "sogal"
 SETPOINT_TOPIC = f"{TOPIC_ROOT}/control/setpoint"
 
@@ -42,7 +44,6 @@ SENSOR_LABELS = [
 
 PLANT_FAULTS = [
     ("valve_stuck", "valve stuck"),
-    ("pump_dead", "pump dead"),
     ("gas_refuse", "gas refuses to fire"),
 ]
 
@@ -169,7 +170,8 @@ class ControlRoom:
 
         if record:
             self._history.append(
-                (truth["tank_c"], truth["mix_c"], truth["outlet_c"]))
+                (truth["heater_top_c"], truth["heater_bottom_c"],
+                 truth["mix_c"], truth["outlet_c"]))
 
         clock = self.gate.state()
         return {
@@ -186,7 +188,6 @@ class ControlRoom:
             "actuators": {
                 "mixer_open": self.state.actuators.mixer_open,
                 "mixer_close": self.state.actuators.mixer_close,
-                "pump": self.state.actuators.pump,
                 "valve_dir": self.state.actuators.valve_dir,
             },
             "faults": faults,
@@ -307,8 +308,10 @@ class ControlRoom:
                      f'mqtt {"up" if s["mqtt"]["connected"] else "down"}</span>')
 
         truth_tiles = "".join([
+            tile("heater top", _fmt(truth["heater_top_c"]), "&deg;C", "warm"),
+            tile("heater mean", _fmt(truth["heater_mean_c"]), "&deg;C", "warm"),
+            tile("heater bottom", _fmt(truth["heater_bottom_c"]), "&deg;C", "cool"),
             tile("tank", _fmt(truth["tank_c"]), "&deg;C", "warm"),
-            tile("collector", _fmt(truth["collector_c"]), "&deg;C", "warm"),
             tile("ambient", _fmt(truth["ambient_c"]), "&deg;C"),
             tile("cold mains", _fmt(truth["cold_c"]), "&deg;C", "cool"),
             tile("hot line", _fmt(truth["hot_line_c"]), "&deg;C", "warm"),
@@ -316,19 +319,21 @@ class ControlRoom:
             tile("outlet", _fmt(truth["outlet_c"]), "&deg;C", "cool"),
             tile("flow", _fmt(truth["flow_lpm"], 2), "L/min"),
             tile("valve", _fmt(truth["valve_pos"] * 100, 0), "% solar"),
-            tile("pump", "on" if truth["pump_on"] else "off", "relay",
-                 "on" if truth["pump_on"] else "off"),
             tile("gas", "on" if truth["gas_on"] else "off", "firing",
                  "on" if truth["gas_on"] else "off"),
             tile("solar energy", _fmt(truth["solar_kwh"], 2), "kWh"),
             tile("gas energy", _fmt(truth["gas_kwh"], 2), "kWh"),
             tile("sun", _fmt(truth["solar_w_m2"], 0), "W/m&sup2;"),
+            tile("water drawn", _fmt(truth["drawn_l"], 0), "L"),
         ])
 
         solar_kv = "".join([
-            _kv("tank", _fmt(solar_json.get("tank_c"))),
-            _kv("collector", _fmt(solar_json.get("collector_c"))),
-            _kv("ambient", _fmt(solar_json.get("ambient_c"))),
+            _kv("tank", _fmt(solar_json.get("tank_c")) + " &deg;C"
+                if "tank_c" in solar_json else "--"),
+            _kv("collector", _fmt(solar_json.get("collector_c")) + " &deg;C"
+                if "collector_c" in solar_json else "--"),
+            _kv("ambient", _fmt(solar_json.get("ambient_c")) + " &deg;C"
+                if "ambient_c" in solar_json else "--"),
             _kv("seq / age", _seq_age(solar_json, solar)),
         ])
         valves_kv = "".join([
@@ -341,8 +346,6 @@ class ControlRoom:
                 if "mixer_pct" in valves_json else "--"),
             _kv("flow", _fmt(valves_json.get("flow_lpm"), 2) + " L/min"
                 if "flow_lpm" in valves_json else "--"),
-            _kv("pump", ("on" if valves_json.get("pump") else "off")
-                if "pump" in valves_json else "--"),
             _kv("faults", str(valves_json.get("faults", "--"))),
             _kv("seq / age", _seq_age(valves_json, valves)),
         ])
@@ -361,11 +364,16 @@ class ControlRoom:
   <span class="pill {'on' if truth['manual_draw_lpm'] > 0 else ''}">
     tap {'open' if truth['manual_draw_lpm'] > 0 else 'closed'}</span>
   <span class="usage-pill {'on' if faults['usage_enabled'] else 'off'}">
-    household draws {'on' if faults['usage_enabled'] else 'off'}</span>
+    draws {'on' if faults['usage_enabled'] else 'off'}</span>
+</section>
+
+<section class="panel span-3">
+  <h2>Plant <span class="hint">the physical world, live</span></h2>
+  {render_schematic(s)}
 </section>
 
 <section class="panel span-2">
-  <h2>Plant truth <span class="hint">physics model, what the world really is</span></h2>
+  <h2>Plant truth <span class="hint">what the world really is</span></h2>
   <div class="tiles">{truth_tiles}</div>
 </section>
 
@@ -381,8 +389,8 @@ class ControlRoom:
   </div>
 </section>
 
-<section class="panel span-2">
-  <h2>Temperatures <span class="hint">tank / mixed / outlet, live</span></h2>
+<section class="panel span-3">
+  <h2>Temperatures <span class="hint">heater top / bottom / mixed / outlet</span></h2>
   {self._chart_svg()}
 </section>
 """
@@ -500,7 +508,7 @@ class ControlRoom:
         history = list(self._history)
         if len(history) < 2:
             return '<div class="chart-empty">collecting samples&hellip;</div>'
-        width, height = 640, 200
+        width, height = 640, 220
         pad_l, pad_r, pad_t, pad_b = 38, 10, 10, 22
         plot_w = width - pad_l - pad_r
         plot_h = height - pad_t - pad_b
@@ -519,8 +527,8 @@ class ControlRoom:
         def y(v):
             return pad_t + plot_h * (1 - (v - lo) / (hi - lo))
 
-        series = [("tank", 0, "#f0a04b"), ("mixed", 1, "#58a6ff"),
-                  ("outlet", 2, "#3fb950")]
+        series = [("heater top", 0, "#f0a04b"), ("heater bottom", 1, "#58a6ff"),
+                  ("mixed", 2, "#7ee787"), ("outlet", 3, "#ff7b72")]
         lines = []
         for _, index, color in series:
             points = " ".join(f"{x(i):.1f},{y(row[index]):.1f}"
@@ -548,7 +556,7 @@ class ControlRoom:
                 f'fill="{color}" />'
                 f'<text x="{lx + 12}" y="{height - 5}" fill="#8b949e" '
                 f'font-size="10" font-family="system-ui, sans-serif">{label}</text>')
-            lx += 70
+            lx += 84
 
         return (f'<svg class="chart" viewBox="0 0 {width} {height}" '
                 f'preserveAspectRatio="xMidYMid meet">'

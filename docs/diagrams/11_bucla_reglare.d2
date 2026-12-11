@@ -1,0 +1,36 @@
+# Mixing-valve control loop (block diagram)
+...@style
+(** -> **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+(** <-> **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+(** -- **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+(** <- **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+direction: right
+classes: {
+  sum: {shape: circle; width: 40; style: {stroke: "#222222"; fill: "#ffffff"; font-size: 18}}
+}
+
+sp: "T_consemn\n(42 °C)" {shape: text; style.font-size: 15}
+dist: "T_cald, T_rece\n(măsurate)" {shape: text; style.font-size: 15}
+s1: "Σ" {class: sum}
+db: "Zonă moartă\n±0,5 °C" {class: block}
+pi: "Regulator PI\nKp = 0,02, Ki = 0,002\nanti-windup" {class: block}
+ff: "Precompensare\nu_ff = (T_consemn − T_rece)\n/ (T_cald − T_rece)" {class: block}
+s2: "Σ" {class: sum}
+lim: "Limitare\n0…1" {class: block}
+act: "Acționare 3 puncte\nrelee DESCH/ÎNCH\ncursă 120 s" {class: block}
+proc: "Vana cu 3 căi\n+ amestec în conductă\n(întârziere)" {class: block}
+sen: "Senzor T_amestec\nTMP117 0x4A" {class: block}
+out: "T_amestec" {shape: text; style.font-size: 15}
+
+sp -> s1: "+"
+s1 -> db: "e"
+db -> pi
+pi -> s2
+sp -> ff
+dist -> ff
+ff -> s2: "u_ff"
+s2 -> lim -> act: "u"
+act -> proc: "poziție vană"
+proc -> out
+proc -> sen
+sen -> s1: "−"

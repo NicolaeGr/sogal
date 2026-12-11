@@ -1,0 +1,30 @@
+# service_network(), firmware/src/nodeb/main.cpp
+...@style
+(** -> **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+(** <-> **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+(** -- **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+(** <- **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+direction: down
+
+s: "service_network()" {class: term}
+q1: "MQTT\nconectat?" {class: dec}
+ml: "mqtt.loop(): keep-alive,\nmesaje primite" {class: proc}
+q2: "Wi-Fi conectat\nși a expirat\npauza de reconectare?" {class: dec}
+stop: "Oprire relee vană\n(conectarea blochează bucla)" {class: proc}
+conn: "LWT pe sogal/valves/status: online = false\nconectare ca „sogal-B”, abonare la\nsogal/solar/telemetry și sogal/control/setpoint\npublicare online = true" {class: io}
+q3: "Conectare\nreușită?" {class: dec}
+ok: "pauză = 1 s" {class: proc}
+ko: "următoarea încercare după pauză\npauză = min(2 · pauză, 30 s)" {class: proc}
+e: "Sfârșit" {class: term}
+
+s -> q1
+q1 -> ml: Da
+q1 -> q2: Nu
+ml -> e
+q2 -> e: Nu
+q2 -> stop: Da
+stop -> conn -> q3
+q3 -> ok: Da
+q3 -> ko: Nu
+ok -> e
+ko -> e

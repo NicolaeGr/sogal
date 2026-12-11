@@ -41,7 +41,7 @@ what it owns:
   timed waveform on one pin (a 1-Wire slot sequence, a Hall-effect flow pulse),
   `AnalogDrive`/`AnalogWave` for an ADC pad.
 - **Watches actuator outputs.** A `GpioClaim` with `watch_pins`/`edge_pins`
-  delivers every transition of the relay and pump pins the firmware drives,
+  delivers every transition of the relay pins the firmware drives,
   stamped with emulated time.
 - **Answers bus transactions.** An `I2cClaim` on an address makes the emulator
   ask the plant for each I2C transaction (`BusRequest`), and the plant replies
@@ -95,7 +95,7 @@ by default <http://127.0.0.1:8080/>. The page is server-rendered with htmx
 
 A run does not start at midnight with cold water. The plant **burns the day
 in**: it resets, then steps its own physics from dawn to the chosen start
-time, so the tank is hot because the collectors heated it, not because a
+time, so the heater is hot because the sun heated it, not because a
 temperature was injected. The morning draw happens on the way when usage is
 on. This keeps the history honest at the pin level; nothing is faked on MQTT.
 The control room's **start at** field does the same on a live run.
@@ -149,7 +149,6 @@ place and read by both: `plant/sogal_sim/board.py` and
 | B    | flow                            | in               | GPIO pulse | `PulseDrive`                         | 34             |
 | B    | mixer open relay                | out              | GPIO       | watched pin                          | 25             |
 | B    | mixer close relay               | out              | GPIO       | watched pin                          | 26             |
-| B    | pump relay                      | out              | GPIO       | watched pin                          | 27             |
 
 The plant turns the two relay pins into a valve direction and integrates the
 3-way valve's true position at the actuator's travel rate, independent of the
@@ -157,7 +156,7 @@ firmware's own estimate, so a stuck relay or a wrong estimate is observable.
 
 ## Device models, easiest first
 
-1. **Relays and pump** — watch the pins, integrate valve position. Trivial.
+1. **Relays** — watch the pins, integrate valve position. Trivial.
 2. **Flow sensor** — `PulseDrive` a square wave whose frequency maps to L/min.
    Easy; the firmware counts edges.
 3. **I2C temperature sensors** — `I2cClaim` per address, answer `BusRequest`
@@ -176,8 +175,9 @@ most likely to be timing-fragile. The project uses **I2C temperature sensors**
 (TMP117; MCP9808 as the budget option) on both real and simulated hardware, so
 the firmware is identical in both cases and the plant answers each sensor with
 a plain `BusRequest`. The YF-S201 pulse flow sensor is kept because there is no
-cheap I2C equivalent; it is emulated with `PulseDrive`. Relays and pump stay on
-GPIO. DS18B20 remains an optional later addition if 1-Wire fidelity is wanted.
+cheap I2C equivalent; it is emulated with `PulseDrive`. The mixer relays stay
+on GPIO. DS18B20 remains an optional later addition if 1-Wire fidelity is
+wanted.
 
 ## Physics loop
 
@@ -187,22 +187,30 @@ Fixed step, default 1 s of simulated time. Deterministic when seeded.
   ambient as a daily sine plus seasonal offset. Each simulated day reseeds a
   small per-day bias so no two days are identical. The default tuning is a
   summer day (sunrise 06:00, sunset 20:00, peak ~950 W/m²).
-- **Tank and collector.** Lumped model, `dT/dt = (P_solar - UA*(T - T_amb) -
-m_dot*cp*(T - T_cold)) / (m*cp)`. Sized for the experiment: 2.5 m² of
-  collector on a 120 l tank, so a clear summer day takes the tank from mains
-  temperature to near its 95 °C limit by late afternoon.
+- **Solar heater.** The roof panel that holds the water and heats it. It is
+  modelled as a stack of water slugs, top to bottom, not a single average
+  temperature. The sun heats the water directly. Drawing from the top and
+  refilling cold mains at the bottom builds a thermocline, so after a draw the
+  outlet stays hot while the inlet is cold. Natural convection is a full-mix of
+  any hot-below-cold inversion plus a small vertical conduction. Sized for the
+  experiment: 2.5 m² of heater area holding 120 l.
+- **Pressure tank and pump.** The heater is vented, with a relief valve at the
+  top. Hot water leaves the top and a pump pushes it into a small pressure tank
+  (a bladder with an air cushion) that supplies the house at pressure. The tank
+  tracks the heater top with a short lag. The pump is cut by a pressure switch,
+  not by the firmware, and has no thermal effect here because flow is set by
+  usage, not head.
 - **Mains cold.** A summer constant with a slight night dip: 18 °C mean and
   about ±0.6 °C over the day, coldest around 05:00. It never dominates the
-  tank energy balance.
+  heater energy balance.
 - **Usage.** Scripted draws with randomness (morning, midday, evening); flow
   in L/min. The operator can turn the schedule off and can hold a manual tap
   open, which produces a real flow the flow sensor sees. With all draws off
-  the tank keeps the same water and heats faster.
-- **Flow vs head.** Simplified: low head on the solar path, the pump adds a
-  fixed boost.
-- **Mixing.** `T_mix = x*T_hot + (1-x)*T_cold`, first-order lag plus transport
-  delay before the mix sensor sees it.
-- **TMV.** Passive clamp at 48 °C before the 3-way valve and gas heater.
+  the heater keeps the same water and heats faster.
+- **Domestic chain.** The TMV clamps the solar line at 48 °C (first-order lag),
+  the 3-way valve blends that tempered water with cold mains, and the gas
+  heater tops it up. Each stage is a first-order lag, so the mix and outlet
+  sensors read values that trail the water leaving the heater.
 - **Gas heater.** Fires above the ignition flow; raises the water toward its
   setpoint limited by power; refuses when inlet is too hot. It also does not
   ignite when the inlet is within 5 °C of its own setpoint (a real heater's
@@ -219,9 +227,9 @@ server-rendered HTML fragments fetched by htmx (`hx-get="/fragment/live"`,
 updated control fragment. No client framework, no build step; htmx is the
 single vendored file `static/htmx.min.js`. It is a local lab tool.
 
-- **System view.** Tank, collector, ambient, hot/cold/mix/outlet temperatures,
-  flow, valve %, pump, regime, setpoint, estimated gas energy, and a rolling
-  temperature chart. Values are the plant's truth; the ESPs' own reported
+- **System view.** Heater (top/mean/bottom/profile), tank, ambient,
+  hot/cold/mix/outlet temperatures, flow, valve %, regime, setpoint,
+  estimated gas energy, and a rolling temperature chart. Values are the plant's truth; the ESPs' own reported
   values are shown beside them so drift between truth and report is visible.
 - **Manual inputs.** Change setpoint (publishes `sogal/control/setpoint`,
   retained, QoS 1), nudge ambient or irradiance, pause, resume, step one
@@ -229,22 +237,22 @@ single vendored file `static/htmx.min.js`. It is a local lab tool.
   (or a random 11:00–17:00 start), switch the household draw schedule on or
   off, and hold a manual tap open. The live strip shows flow and tap state.
 - **Fault injection.** Sensor disconnected, sensor stuck, valve stuck (ignore
-  the relay pins), pump dead, gas heater refuse-to-fire. Faults act on the
+  the relay pins), gas heater refuse-to-fire. Faults act on the
   plant or on the pins, never by faking an MQTT message.
 
 HTTP surface (JSON or htmx form posts):
 
-| Method | Path                 | Body                                                                                                                                    |
-| ------ | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/`                  | the page                                                                                                                                |
-| GET    | `/fragment/live`     | live dashboard fragment                                                                                                                 |
-| GET    | `/fragment/controls` | operator control fragment                                                                                                               |
-| GET    | `/api/state`         | truth, sensors, reported, clock, faults                                                                                                 |
-| POST   | `/api/setpoint`      | `{"value": 42.0}` (30..60)                                                                                                              |
-| POST   | `/api/clock`         | `{"action": "pause"\|"resume"\|"step"\|"rate"\|"seek"\|"seek-random", "rate": 4, "tod": "15:00"}`                                       |
-| POST   | `/api/nudge`         | `{"ambient_offset_c": 3, "irradiance_scale": 0.6}`                                                                                      |
-| POST   | `/api/usage`         | `{"on": true}`                                                                                                                          |
-| POST   | `/api/fault`         | `{"name": "tank", "kind": "disconnect"\|"stuck"\|"ok", "on": true}` or `{"name": "valve_stuck"\|"pump_dead"\|"gas_refuse", "on": true}` |
+| Method | Path                 | Body                                                                                                                       |
+| ------ | -------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/`                  | the page                                                                                                                   |
+| GET    | `/fragment/live`     | live dashboard fragment                                                                                                    |
+| GET    | `/fragment/controls` | operator control fragment                                                                                                  |
+| GET    | `/api/state`         | truth, sensors, reported, clock, faults                                                                                    |
+| POST   | `/api/setpoint`      | `{"value": 42.0}` (30..60)                                                                                                 |
+| POST   | `/api/clock`         | `{"action": "pause"\|"resume"\|"step"\|"rate"\|"seek"\|"seek-random", "rate": 4, "tod": "15:00"}`                          |
+| POST   | `/api/nudge`         | `{"ambient_offset_c": 3, "irradiance_scale": 0.6}`                                                                         |
+| POST   | `/api/usage`         | `{"on": true}`                                                                                                             |
+| POST   | `/api/fault`         | `{"name": "tank", "kind": "disconnect"\|"stuck"\|"ok", "on": true}` or `{"name": "valve_stuck"\|"gas_refuse", "on": true}` |
 
 The manual tap is `POST /api/draw` with `{"on": true, "lpm": 8}`, and
 `{"on": false}` closes it. Flow then appears on the live strip and in the

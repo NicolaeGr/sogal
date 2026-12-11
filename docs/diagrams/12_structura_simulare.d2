@@ -1,0 +1,31 @@
+# Simulation setup: the same firmware, pins driven by the plant
+...@style
+(** -> **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+(** <-> **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+(** -- **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+(** <- **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+direction: right
+classes: {
+  grp: {style: {fill: "#ffffff"; stroke: "#666666"; stroke-dash: 4; font-size: 17; font-color: "#111111"}}
+}
+
+ea: "esp-emu: Nodul A\nfirmware nemodificat" {class: block}
+eb: "esp-emu: Nodul B\nfirmware nemodificat" {class: block}
+br: "Mosquitto\nbroker MQTT" {class: block}
+sim: "sogal-sim (un singur proces)" {
+  class: grp
+  direction: down
+  phys: "Model fizic\nsoare, încălzitor solar, TMV,\nvană, gaz, consum, pas 1 s" {class: block}
+  dev: "Modele de plăci\nrăspunsuri I²C, impulsuri debit,\nurmărire pini relee" {class: block}
+  web: "Camera de control (web)\nstare, comenzi, defecte injectate" {class: block}
+  phys <-> dev
+  phys <-> web
+}
+op: "Operator\n(browser)" {class: block}
+
+ea <-> sim.dev: "co-simulare TCP 5591\nI²C, ceas"
+eb <-> sim.dev: "co-simulare TCP 5592\nI²C, GPIO, impulsuri, ceas"
+ea <-> br: "MQTT"
+eb <-> br: "MQTT"
+br -> sim.web: "abonare\n(doar afișare)" {style.stroke-dash: 3}
+op <-> sim.web: "HTTP :8080"

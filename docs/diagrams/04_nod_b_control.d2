@@ -1,0 +1,26 @@
+# Node B: control_tick(), called every second
+...@style
+(** -> **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+(** <-> **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+(** -- **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+(** <- **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+direction: down
+
+start: "control_tick()" {class: term}
+dt: "dt = timpul de la ciclul precedent (max. 5 s)" {class: proc}
+read: "Citire TMP117: T_rece 0x48, T_cald 0x49,\nT_amestec 0x4A, T_ieșire 0x4B\nși debitul (impulsuri / timp, 450 imp/L)" {class: io}
+hot: "T_max = cea mai mare citire validă\ndintre T_amestec și T_ieșire" {class: proc}
+q: "T_max > 50 °C\ncel puțin 3 s?" {class: dec}
+qf: "Regimul este\ndeja FAULT?" {class: dec}
+fault: "Trecere imediată în FAULT\nmesaj în monitorul serial" {class: proc}
+mix: "Regulatorul vanei de amestec\n(fig. mixer_step)" {class: sub}
+rel: "Comandă relee: +1 → DESCH (GPIO25),\n−1 → ÎNCH (GPIO26), 0 → ambele oprite" {class: io}
+end: "Sfârșit" {class: term}
+
+start -> dt -> read -> hot -> q
+q -> qf: Da
+q -> mix: Nu
+qf -> fault: Nu
+qf -> mix: Da
+fault -> mix
+mix -> rel -> end

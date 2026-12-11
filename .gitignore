@@ -1,3 +1,5 @@
 .cache/
 .pio/
 build/
+references/
+__pycache__/

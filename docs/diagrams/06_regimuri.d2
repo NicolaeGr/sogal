@@ -1,0 +1,33 @@
+# Regime state machine, regime_step() in control.c
+...@style
+(** -> **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+(** <-> **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+(** -- **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+(** <- **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+direction: down
+vars: {d2-config: {layout-engine: dagre}}
+classes: {
+  st: {shape: rectangle; style: {stroke: "#222222"; fill: "#ffffff"; font-size: 15; font-color: "#111111"; border-radius: 14; stroke-width: 2}}
+}
+
+init: "" {shape: circle; width: 16; style: {fill: "#222222"; stroke: "#222222"}}
+gas: "GAS_ONLY\nvana pe apă rece,\ngazul încălzește la consemn" {class: st}
+trim: "TRIM\nvana pe partea solară,\ngazul completează" {class: st}
+blend: "BLEND\nvana amestecă apa solară\ncu apă rece la consemn" {class: st}
+fault: "FAULT\nvana pe apă rece, alertă" {class: st}
+
+init -> gas
+gas -> trim: "T_rez > 30 °C\ntimp de 60 s"
+trim -> blend: "T_rez > 47 °C"
+blend -> trim: "T_rez < 44 °C"
+trim -> gas: "T_rez < 27 °C"
+trim -> gas: "date A lipsă\n> 30 s"
+blend -> gas: "date A lipsă\n> 30 s"
+gas -> fault: "defect senzor B sau\nT > 50 °C timp de 3 s"
+fault -> gas: "60 s fără defect"
+
+legend: "Notă. T_rez = temperatura rezervorului solar, primită de la Nodul A.\nTranzițiile pe temperatură au loc numai după cel puțin 120 s în starea curentă.\nLipsa datelor de la Nodul A și defectele trec imediat; FAULT se atinge din orice stare." {
+  shape: text
+  near: bottom-center
+  style: {font-size: 14; font-color: "#111111"}
+}

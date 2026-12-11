@@ -1,0 +1,34 @@
+# Node A: setup() and loop(), firmware/src/nodea/main.cpp
+...@style
+(** -> **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+(** <-> **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+(** -- **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+(** <- **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+direction: down
+
+start: Start {class: term}
+init: "Inițializare: Serial 115200 baud\nI²C pe GPIO21 (SDA), GPIO22 (SCL), 100 kHz" {class: proc}
+wifi: "Wi-Fi în modul Station: WiFi.begin(SSID, parolă)\nclient MQTT: broker, port 1883" {class: proc}
+loop: "1" {class: conn}
+q_wifi: "Wi-Fi\nconectat?" {class: dec}
+q_mqtt: "MQTT\nconectat?" {class: dec}
+conn: "Testament (LWT) pe sogal/solar/status: online = false\nconectare ca „sogal-A”\npublicare online = true (QoS 1, reținut)" {class: proc}
+q_5s: "Au trecut 5 s de la\nultima publicare?" {class: dec}
+read: "Citire TMP117: rezervor 0x48, colector 0x49, ambiant 0x4A\n(eroare → −127 °C, calitate „fault”)" {class: io}
+lux: "Citire BH1750 0x23 (iradiere, lx)" {class: io}
+enc: "Formare mesaj JSON: v, node = A, seq, valori, calitate" {class: proc}
+pub: "Publicare sogal/solar/telemetry (QoS 0)\nși sogal/solar/status (QoS 1, reținut)" {class: io}
+mloop: "mqtt.loop(): keep-alive, mesaje primite" {class: proc}
+back1: "1" {class: conn}
+back2: "1" {class: conn}
+
+start -> init -> wifi -> loop -> q_wifi
+q_wifi -> q_mqtt: Da
+q_wifi -> back1: Nu
+q_mqtt -> q_5s: Da
+q_mqtt -> conn: Nu
+conn -> mloop
+q_5s -> read: Da
+q_5s -> mloop: Nu
+read -> lux -> enc -> pub -> mloop
+mloop -> back2

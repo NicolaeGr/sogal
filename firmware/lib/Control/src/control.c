@@ -17,6 +17,9 @@
 #define MIN_MOVE       0.01f
 #define MIN_FLOW_LPM   1.0f
 
+#define OVERTEMP_C    50.0f /* above the TMV clamp and the gas heater target */
+#define OVERTEMP_S     3.0f
+
 static float clampf(float v, float lo, float hi)
 {
     return v < lo ? lo : v > hi ? hi : v;
@@ -114,18 +117,24 @@ int mixer_step(mixer_t *m, regime_t regime, const mixer_in_t *in, float dt_s)
         return drive(m, 0.0f, dt_s);
     }
 
-    /* No water moving: the mix sensor says nothing useful, so hold. */
-    if (in->flow_lpm < MIN_FLOW_LPM)
-        return 0;
-
-    float err = in->set_c - in->mix_c;
-    if (err > -DEADBAND_C && err < DEADBAND_C)
-        return 0;
-
-    /* Feedforward from the mixing equation. */
+    /* Feedforward from the mixing equation, computed before the flow gate so
+     * the valve pre-positions itself even when no water is moving. */
     float span = in->hot_c - in->cold_c;
     float ff = span > 1.0f ? (in->set_c - in->cold_c) / span : 1.0f;
     ff = clampf(ff, 0.0f, 1.0f);
+
+    if (in->flow_lpm < MIN_FLOW_LPM) {
+        /* No water moving: the mix sensor is stale, so hold the integral and
+         * position the valve from feedforward alone. */
+        m->integral = 0;
+        return drive(m, ff, dt_s);
+    }
+
+    float err = in->set_c - in->mix_c;
+    if (err > -DEADBAND_C && err < DEADBAND_C) {
+        /* Within the deadband, the feedforward position is the trim point. */
+        return drive(m, ff, dt_s);
+    }
 
     float want = ff + KP * err + m->integral;
     float target = clampf(want, 0.0f, 1.0f);
@@ -137,4 +146,15 @@ int mixer_step(mixer_t *m, regime_t regime, const mixer_in_t *in, float dt_s)
         m->integral = clampf(m->integral + KI * err * dt_s, -I_MAX, I_MAX);
 
     return drive(m, target, dt_s);
+}
+
+void safety_init(safety_t *s)
+{
+    s->over_s = 0;
+}
+
+bool safety_overtemp(safety_t *s, float temp_c, float dt_s)
+{
+    s->over_s = temp_c > OVERTEMP_C ? s->over_s + dt_s : 0;
+    return s->over_s >= OVERTEMP_S;
 }

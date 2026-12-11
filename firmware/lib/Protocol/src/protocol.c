@@ -87,10 +87,9 @@ int proto_encode_valves(char *buf, size_t n, unsigned seq, const char *ts,
         buf, n,
         "{\"v\":%d,\"node\":\"B\",\"seq\":%u,\"ts\":%s,"
         "\"regime\":\"%s\",\"setpoint_c\":%.1f,\"out_c\":%.1f,"
-        "\"mixer_pct\":%d,\"pump\":%s,\"flow_lpm\":%.2f,\"faults\":%d}",
+        "\"mixer_pct\":%d,\"flow_lpm\":%.2f,\"faults\":%d}",
         PROTO_SCHEMA_V, seq, tsbuf, proto_regime_name(v->regime), v->setpoint_c,
-        v->out_c, v->mixer_pct, v->pump ? "true" : "false", v->flow_lpm,
-        v->faults);
+        v->out_c, v->mixer_pct, v->flow_lpm, v->faults);
     return wrap(r, n);
 }
 

@@ -85,13 +85,11 @@ class TestFaults(unittest.TestCase):
         room.handle("/api/fault", {"name": "mix", "kind": "stuck", "on": False})
         self.assertEqual(room.state.sensor_value("mix", 60.0), 60.0)
 
-    def test_valve_and_pump_flags(self):
+    def test_valve_flag(self):
         room = make_room()
         room.handle("/api/fault", {"name": "valve_stuck", "on": True})
-        room.handle("/api/fault", {"name": "pump_dead", "on": True})
         faults = room.build_state()["faults"]
         self.assertTrue(faults["valve_stuck"])
-        self.assertTrue(faults["pump_dead"])
 
     def test_gas_refuse_reaches_plant(self):
         room = make_room()
@@ -166,7 +164,7 @@ class TestControls(unittest.TestCase):
         room.handle("/api/clock", {"action": "seek", "tod": "15:00"})
         s = room.build_state()
         self.assertAlmostEqual(s["clock"]["tod_s"], 15 * 3600, delta=60)
-        self.assertGreater(s["truth"]["tank_c"], 60.0)
+        self.assertGreater(s["truth"]["heater_top_c"], 60.0)
 
     def test_seek_random_in_window(self):
         room = make_room()
@@ -274,7 +272,7 @@ class TestPhysicalOverrides(unittest.TestCase):
     def test_seek_afternoon_is_hot(self):
         plant = Plant(SimConfig(seed=3))
         plant.seek(14 * 3600)
-        self.assertGreater(plant.tank_c, 55.0)
+        self.assertGreater(plant.truth()["heater_top_c"], 55.0)
         self.assertGreater(plant.solar_w_m2, 0.0)
         self.assertAlmostEqual(plant.tod_s, 14 * 3600, delta=60)
 
@@ -283,7 +281,8 @@ class TestPhysicalOverrides(unittest.TestCase):
         late = Plant(SimConfig(seed=3))
         early.seek(11 * 3600)
         late.seek(16 * 3600)
-        self.assertGreater(late.tank_c, early.tank_c + 10.0)
+        self.assertGreater(late.truth()["heater_top_c"],
+                           early.truth()["heater_top_c"] + 10.0)
 
     def test_usage_switch_stops_draws(self):
         plant = Plant(SimConfig(seed=3))
@@ -333,12 +332,12 @@ class TestPhysicalOverrides(unittest.TestCase):
 
     def test_gas_refuse(self):
         plant = Plant(SimConfig(seed=3))
-        plant.mix_true_c = 20.0
+        plant.mix_c = 20.0
         plant.flow_lpm = 10.0
         plant.gas_refuse = True
         plant._run_gas_heater(dt=1.0)
         self.assertFalse(plant.gas_on)
-        self.assertEqual(plant.outlet_c, plant.mix_true_c)
+        self.assertEqual(plant.outlet_c, plant.mix_c)
 
 
 if __name__ == "__main__":

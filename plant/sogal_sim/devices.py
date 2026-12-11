@@ -215,14 +215,11 @@ class FlowPulse:
 
 
 class RelayState:
-    """The valve and pump as the firmware's relay pins leave them."""
+    """The valve as the firmware's relay pins leave them."""
 
     def __init__(self):
         self.mixer_open = False
         self.mixer_close = False
-        # None until the firmware drives the pin: the plant then uses its
-        # own circulation rule, as a board with no controller would.
-        self.pump = None
 
     @property
     def valve_dir(self) -> int:

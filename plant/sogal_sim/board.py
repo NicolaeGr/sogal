@@ -33,7 +33,6 @@ B_ADDR_OUTLET = 0x4B     # TMP117
 B_FLOW_PIN = 34          # YF-S201, input only, pulse counting
 B_MIX_OPEN_PIN = 25      # relay: valve towards solar
 B_MIX_CLOSE_PIN = 26     # relay: valve towards cold
-B_PUMP_PIN = 27          # relay: circulation pump
 
 # Electronics: the YF-S201 gives this many pulses per litre.
 FLOW_PULSES_PER_LITRE = 450.0
@@ -50,4 +49,4 @@ def pin_mask(*pins: int) -> int:
     return mask
 
 
-B_WATCHED_PINS = pin_mask(B_MIX_OPEN_PIN, B_MIX_CLOSE_PIN, B_PUMP_PIN)
+B_WATCHED_PINS = pin_mask(B_MIX_OPEN_PIN, B_MIX_CLOSE_PIN)

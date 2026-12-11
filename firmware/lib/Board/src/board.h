@@ -26,7 +26,6 @@
 #define B_FLOW_PIN 34
 #define B_MIX_OPEN_PIN 25
 #define B_MIX_CLOSE_PIN 26
-#define B_PUMP_PIN 27
 
 #define FLOW_PULSES_PER_LITRE 450.0f
 #define FLOW_HZ_PER_LPM (FLOW_PULSES_PER_LITRE / 60.0f)

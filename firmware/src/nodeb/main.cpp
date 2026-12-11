@@ -18,13 +18,16 @@ MQTTClient mqtt(512, 512);
 static unsigned seq = 0;
 static unsigned long lastPub = 0, lastTick = 0, lastRegimeTick = 0;
 static unsigned long lastSolarMs = 0;
+static unsigned long nextConnectMs = 0;
+static unsigned long backoffMs = 1000;
 static bool haveSolar = false;
 static float lastTankC = 55.0f;
-static float lastCollectorC = 15.0f;
 static float setpoint = 42.0f;
 
 static regime_fsm_t fsm;
 static mixer_t mixer;
+static safety_t safety;
+static bool overtemp = false;
 
 /* Local water sensors, as the plant presents them. */
 typedef struct {
@@ -35,7 +38,6 @@ typedef struct {
 
 static water_t water;
 static unsigned long lastFlowMs = 0;
-static bool pump_on = false;
 
 static void publish_status(bool online)
 {
@@ -50,9 +52,9 @@ static void on_message(String &topic, String &payload)
         solar_sample_t s;
         memset(&s, 0, sizeof s);
         s.tank_q = s.collector_q = s.ambient_q = QUALITY_FAULT;
-        if (proto_parse_solar(payload.c_str(), &s)) {
+        /* A faulty tank probe counts as no data, not as a cold tank. */
+        if (proto_parse_solar(payload.c_str(), &s) && s.tank_q == QUALITY_OK) {
             lastTankC = s.tank_c;
-            lastCollectorC = s.collector_c;
             lastSolarMs = millis();
             haveSolar = true;
         }
@@ -63,6 +65,7 @@ static void on_message(String &topic, String &payload)
     }
 }
 
+/* Blocking: the MQTT library waits for the TCP connect and CONNACK. */
 static void connect_mqtt()
 {
     char will[96];
@@ -91,14 +94,6 @@ static water_t read_water(unsigned long now)
     return w;
 }
 
-/* Move the collector pump with what Node A reports. The pump only adds
- * circulation when the roof is hotter than the tank. */
-static bool pump_wanted(bool fresh)
-{
-    return fresh
-        && lastCollectorC > lastTankC + 2.0f
-        && lastTankC < 90.0f;
-}
 
 void setup()
 {
@@ -114,61 +109,97 @@ void setup()
 
     regime_init(&fsm);
     mixer_init(&mixer);
-    lastFlowMs = millis();
+    safety_init(&safety);
+    lastFlowMs = lastTick = millis();
+}
+
+static bool sensor_fault(const water_t *w)
+{
+    return !(w->cold_ok && w->hot_ok && w->mix_ok && w->out_ok);
+}
+
+/* Mixer loop: 1 s, uses only local sensors. Never waits on the network. */
+static void control_tick(unsigned long now)
+{
+    float dt = (now - lastTick) / 1000.0f;
+    if (dt > 5.0f) dt = 5.0f;
+    lastTick = now;
+
+    water = read_water(now);
+
+    float hottest = SENSOR_FAULT_C;
+    if (water.mix_ok) hottest = water.mix_c;
+    if (water.out_ok && water.out_c > hottest) hottest = water.out_c;
+    overtemp = safety_overtemp(&safety, hottest, dt);
+    if (overtemp && fsm.state != REG_FAULT) {
+        /* Enter FAULT now rather than at the next 5 s regime tick. */
+        regime_in_t trip = { lastTankC, false, true };
+        regime_step(&fsm, &trip, 0.0f);
+        Serial.printf("over-temperature %.1f C: FAULT\n", hottest);
+    }
+
+    mixer_in_t in = { setpoint, water.hot_c, water.cold_c,
+                      water.mix_c, water.flow_lpm };
+    int dir = mixer_step(&mixer, fsm.state, &in, dt);
+    actuators_set_mixer(dir);
+}
+
+/* Regime FSM: 5 s, may use Node A's tank temperature. */
+static void regime_tick(unsigned long now)
+{
+    lastRegimeTick = now;
+    bool fresh = haveSolar && (now - lastSolarMs) < 30000UL;
+    regime_in_t rin = { lastTankC, fresh, sensor_fault(&water) || overtemp };
+    regime_step(&fsm, &rin, 5.0f);
+}
+
+/* Reconnect with exponential backoff, 1 s to 30 s. The connect call blocks,
+ * so the valve is stopped first: a relay left on during the wait would keep
+ * the actuator travelling with nobody watching it. */
+static void service_network(unsigned long now)
+{
+    if (mqtt.connected()) {
+        mqtt.loop();
+        return;
+    }
+    if (WiFi.status() != WL_CONNECTED || (long)(now - nextConnectMs) < 0)
+        return;
+
+    actuators_set_mixer(0);
+    connect_mqtt();
+    if (mqtt.connected()) {
+        backoffMs = 1000;
+    } else {
+        nextConnectMs = millis() + backoffMs;
+        backoffMs = backoffMs * 2 > 30000 ? 30000 : backoffMs * 2;
+    }
+}
+
+static void publish_tick(unsigned long now)
+{
+    lastPub = now;
+    if (!mqtt.connected())
+        return;
+    int faults = (water.cold_ok ? 0 : 1) + (water.hot_ok ? 0 : 1) +
+                 (water.mix_ok ? 0 : 1) + (water.out_ok ? 0 : 1);
+    valve_state_t v = {
+        fsm.state, setpoint, water.out_c, water.flow_lpm,
+        (int)lroundf(mixer.pos * 100.0f), faults,
+    };
+    char buf[256];
+    if (proto_encode_valves(buf, sizeof buf, ++seq, NULL, &v) > 0)
+        mqtt.publish(TOPIC_VALVES_TELEMETRY, buf, false, 0); /* QoS0 */
+    publish_status(true);
 }
 
 void loop()
 {
-    if (WiFi.status() != WL_CONNECTED)
-        return;
-    if (!mqtt.connected()) {
-        connect_mqtt();
-        mqtt.loop();
-        return;
-    }
-
     unsigned long now = millis();
-    bool fresh = haveSolar && (now - lastSolarMs) < 30000UL;
-
-    /* Mixer loop: 1 s, uses only local sensors. */
-    if (now - lastTick >= 1000) {
-        float dt = (now - lastTick) / 1000.0f;
-        if (dt > 5.0f) dt = 5.0f;
-        lastTick = now;
-
-        water = read_water(now);
-
-        mixer_in_t in = { setpoint, water.hot_c, water.cold_c,
-                          water.mix_c, water.flow_lpm };
-        int dir = mixer_step(&mixer, fsm.state, &in, dt);
-        actuators_set_mixer(dir);
-
-        pump_on = pump_wanted(fresh);
-        actuators_set_pump(pump_on);
-    }
-
-    /* Regime FSM: 5 s, may use Node A's tank temperature. */
-    if (now - lastRegimeTick >= 5000) {
-        lastRegimeTick = now;
-        bool sensor_fault = !(water.cold_ok && water.hot_ok &&
-                              water.mix_ok && water.out_ok);
-        regime_in_t rin = { lastTankC, fresh, sensor_fault };
-        regime_step(&fsm, &rin, 5.0f);
-    }
-
-    if (now - lastPub >= 5000) {
-        lastPub = now;
-        int faults = (water.cold_ok ? 0 : 1) + (water.hot_ok ? 0 : 1) +
-                     (water.mix_ok ? 0 : 1) + (water.out_ok ? 0 : 1);
-        valve_state_t v = {
-            fsm.state, setpoint, water.out_c, water.flow_lpm,
-            (int)lroundf(mixer.pos * 100.0f), pump_on, faults,
-        };
-        char buf[256];
-        if (proto_encode_valves(buf, sizeof buf, ++seq, NULL, &v) > 0)
-            mqtt.publish(TOPIC_VALVES_TELEMETRY, buf, false, 0); /* QoS0 */
-        publish_status(true);
-    }
-
-    mqtt.loop();
+    if (now - lastTick >= 1000)
+        control_tick(now);
+    if (now - lastRegimeTick >= 5000)
+        regime_tick(now);
+    if (now - lastPub >= 5000)
+        publish_tick(now);
+    service_network(millis());
 }

@@ -37,13 +37,12 @@ static void test_ts_null(void)
 
 static void test_valves(void)
 {
-    valve_state_t v = { REG_BLEND, 42.0f, 42.4f, 6.2f, 63, true, 0 };
+    valve_state_t v = { REG_BLEND, 42.0f, 42.4f, 6.2f, 63, 0 };
     char buf[256];
     int n = proto_encode_valves(buf, sizeof buf, 5521, NULL, &v);
     assert(n > 0);
     assert(strstr(buf, "\"regime\":\"BLEND\"") != NULL);
     assert(strstr(buf, "\"mixer_pct\":63") != NULL);
-    assert(strstr(buf, "\"pump\":true") != NULL);
     assert(strstr(buf, "\"flow_lpm\":6.20") != NULL);
 }
 

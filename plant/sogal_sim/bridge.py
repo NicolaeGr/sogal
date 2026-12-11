@@ -66,7 +66,6 @@ class SharedPlant:
             "disconnect": set(),
             "stuck": set(),
             "valve_stuck": False,
-            "pump_dead": False,
             "gas_refuse": False,
         }
         self._stuck_values: dict[str, float] = {}
@@ -79,12 +78,9 @@ class SharedPlant:
             horizon = min(self._now.values())
             valve_dir = 0 if self.faults["valve_stuck"] \
                 else self.actuators.valve_dir
-            pump = self.actuators.pump
-            if self.faults["pump_dead"]:
-                pump = False
             steps = 0
             while self._plant_ns + self._dt_ns <= horizon and steps < 3600:
-                self.plant.step(valve_dir=valve_dir, pump_on=pump)
+                self.plant.step(valve_dir=valve_dir)
                 self._plant_ns += self._dt_ns
                 steps += 1
             if steps:
@@ -100,8 +96,6 @@ class SharedPlant:
                 self.actuators.mixer_open = relay_level(level)
             elif pin == board.B_MIX_CLOSE_PIN:
                 self.actuators.mixer_close = relay_level(level)
-            elif pin == board.B_PUMP_PIN:
-                self.actuators.pump = relay_level(level)
 
     def truth(self):
         with self._lock:
@@ -136,8 +130,6 @@ class SharedPlant:
                     self._stuck_values.pop(name, None)
             elif name == "valve_stuck":
                 self.faults["valve_stuck"] = on
-            elif name == "pump_dead":
-                self.faults["pump_dead"] = on
             elif name == "gas_refuse":
                 self.faults["gas_refuse"] = on
                 self.plant.gas_refuse = on
@@ -174,7 +166,6 @@ class SharedPlant:
                 "disconnect": sorted(self.faults["disconnect"]),
                 "stuck": sorted(self.faults["stuck"]),
                 "valve_stuck": self.faults["valve_stuck"],
-                "pump_dead": self.faults["pump_dead"],
                 "gas_refuse": self.faults["gas_refuse"],
                 "ambient_offset_c": self.plant.ambient_offset_c,
                 "irradiance_scale": self.plant.irradiance_scale,
@@ -551,11 +542,10 @@ def _print_status(state: SharedPlant) -> None:
     mm = int((t["tod_s"] % 3600) // 60)
     print(
         f"[day {t['day']} {hh:02d}:{mm:02d}] "
-        f"tank {t['tank_c']:.1f} coll {t['collector_c']:.1f} "
+        f"heat {t['collector_c']:.1f} tank {t['tank_c']:.1f} "
         f"amb {t['ambient_c']:.1f} mix {t['mix_c']:.1f} "
         f"out {t['outlet_c']:.1f} flow {t['flow_lpm']:.1f} "
-        f"valve {t['valve_pos'] * 100:.0f}% pump {int(t['pump_on'])} "
-        f"gas {int(t['gas_on'])}",
+        f"valve {t['valve_pos'] * 100:.0f}% gas {int(t['gas_on'])}",
         flush=True,
     )
 

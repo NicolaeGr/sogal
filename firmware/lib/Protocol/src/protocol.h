@@ -40,8 +40,7 @@ typedef struct {
     float out_c;
     float flow_lpm;
     int mixer_pct; /* 0..100 */
-    bool pump;
-    int faults; /* number of active fault flags */
+    int faults;    /* number of active fault flags */
 } valve_state_t;
 
 /* Encode helpers. Each returns the string length, or -1 if buf is too small.

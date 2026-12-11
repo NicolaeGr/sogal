@@ -25,22 +25,31 @@ class SimConfig:
     cold_drift_amp_c: float = 0.6
     lux_per_w_m2: float = 120.0
 
-    # Collector and tank: 2.5 m2 of collector on a 120 l tank is sized so a
-    # clear summer day drives the tank close to its limit by mid-afternoon.
-    collector_area_m2: float = 2.5
-    collector_eff: float = 0.80
-    collector_ua_w_per_k: float = 8.0
-    tank_volume_l: float = 120.0
-    tank_ua_w_per_k: float = 2.0
-    circulation_lpm: float = 5.0
-    max_tank_c: float = 95.0
+    # Solar heater: the roof panel that holds the water and heats it. It is
+    # modelled as a stack of water slugs, top to bottom, so drawing from the
+    # top and filling cold at the bottom keeps a thermocline.
+    heater_area_m2: float = 2.5
+    heater_eff: float = 0.80
+    heater_volume_l: float = 120.0
+    heater_ua_w_per_k: float = 2.0     # loss to ambient
+    heater_cond_w_per_k: float = 0.6   # vertical conduction between slugs
+    heater_inversion_c: float = 0.1    # hot-below-cold that triggers mixing
+    heater_mix_epsilon_c: float = 0.05 # slugs closer than this merge
+    max_heater_c: float = 95.0
+
+    # Pressure tank: a small bladder tank on the hot line, after the pump.
+    # The pump pushes hot water into it and the air cushion holds pressure; a
+    # pressure switch cuts the pump. It tracks the heater top with a short lag.
+    tank_volume_l: float = 8.0
+    tank_tau_s: float = 10.0
 
     # Water properties
     water_cp_j_per_kgk: float = 4186.0
     water_rho_kg_per_l: float = 1.0
 
     # Valves and heater
-    tmv_c: float = 48.0
+    tmv_c: float = 48.0                 # passive clamp on the solar line
+    tmv_tau_s: float = 3.0              # TMV response lag
     setpoint_c: float = 42.0
     gas_target_c: float = 45.0
     # A real heater will not ignite when its inlet is already within a few
@@ -51,8 +60,8 @@ class SimConfig:
     gas_power_w: float = 20000.0
     gas_min_flow_lpm: float = 2.5
     gas_max_inlet_c: float = 65.0
-    valve_travel_s: float = 120.0
-    mix_tau_s: float = 5.0
+    valve_travel_s: float = 120.0       # full travel, ESBE ARA 661
+    mix_tau_s: float = 5.0              # mixing-valve sensor lag
 
     # Sensors
     sensor_noise_c: float = 0.05

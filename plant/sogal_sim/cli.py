@@ -13,7 +13,7 @@ from .plant import Plant
 
 CSV_COLUMNS = [
     "t_s", "day", "tod_h", "tank_c", "collector_c", "ambient_c", "cold_c",
-    "mix_c", "outlet_c", "flow_lpm", "valve_pct", "pump", "gas",
+    "mix_c", "outlet_c", "flow_lpm", "valve_pct", "gas",
     "solar_kwh", "gas_kwh",
 ]
 
@@ -25,7 +25,7 @@ def _row(plant: Plant) -> list:
         f"{t['tank_c']:.2f}", f"{t['collector_c']:.2f}", f"{t['ambient_c']:.2f}",
         f"{t['cold_c']:.2f}", f"{t['mix_c']:.2f}", f"{t['outlet_c']:.2f}",
         f"{t['flow_lpm']:.2f}", f"{t['valve_pos'] * 100:.0f}",
-        int(t["pump_on"]), int(t["gas_on"]),
+        int(t["gas_on"]),
         f"{t['solar_kwh']:.3f}", f"{t['gas_kwh']:.3f}",
     ]
 
@@ -56,7 +56,7 @@ def main(argv=None) -> int:
 
     next_print = 0.0
     print(f"{'day':>3} {'time':>5} {'tank':>6} {'coll':>6} {'amb':>6} "
-          f"{'mix':>6} {'out':>6} {'flow':>5} {'valve':>5} {'pump':>4}")
+          f"{'mix':>6} {'out':>6} {'flow':>5} {'valve':>5}")
     for _ in range(steps):
         plant.step()
         if writer:
@@ -69,8 +69,7 @@ def main(argv=None) -> int:
             print(f"{t['day']:>3} {hh:02d}:{mm:02d} {t['tank_c']:>6.1f} "
                   f"{t['collector_c']:>6.1f} {t['ambient_c']:>6.1f} "
                   f"{t['mix_c']:>6.1f} {t['outlet_c']:>6.1f} "
-                  f"{t['flow_lpm']:>5.1f} {t['valve_pos'] * 100:>5.0f} "
-                  f"{int(t['pump_on']):>4}")
+                  f"{t['flow_lpm']:>5.1f} {t['valve_pos'] * 100:>5.0f}")
 
     if fh:
         fh.close()

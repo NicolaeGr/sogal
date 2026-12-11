@@ -1,0 +1,41 @@
+# Plumbing: where every sensor and actuator sits
+...@style
+(** -> **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+(** <-> **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+(** -- **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+(** <- **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+direction: right
+classes: {
+  pipe: {shape: rectangle; style: {stroke: "#222222"; fill: "#eaf2fb"; font-size: 15; font-color: "#111111"; border-radius: 4}}
+  sens: {shape: oval; style: {stroke: "#222222"; fill: "#fff7e0"; font-size: 13; font-color: "#111111"}}
+}
+
+rece: "Rețea apă rece" {class: pipe}
+roof: "Acoperiș (Nodul A)" {
+  style: {fill: "#ffffff"; stroke: "#666666"; stroke-dash: 4; font-size: 16}
+  sol: "Încălzitor solar\n120 L, 2,5 m²" {class: pipe}
+  pump: "Pompă + vas de presiune\n(presostat propriu)" {class: pipe}
+  ta: "T_rezervor 0x48, T_colector 0x49\nT_ambiant 0x4A, iradiere BH1750" {class: sens}
+  ta -- sol: "pe încălzitor" {style.stroke-dash: 3}
+  sol -> pump: "apă caldă"
+}
+house: "Interior (Nodul B)" {
+  style: {fill: "#ffffff"; stroke: "#666666"; stroke-dash: 4; font-size: 16}
+  tmv: "Vană termostatică\nTMV, 48 °C" {class: pipe}
+  th: "T_cald\n0x49" {class: sens}
+  tr: "T_rece\n0x48" {class: sens}
+  v3: "Vană cu 3 căi\n+ servomotor ESBE" {class: pipe}
+  tm: "T_amestec 0x4A\n+ debitmetru" {class: sens}
+  gas: "Încălzitor instant\npe gaz" {class: pipe}
+  to: "T_ieșire\n0x4B" {class: sens}
+  tap: "Robinete" {class: pipe}
+  tmv -> th: "≤ 48 °C"
+  th -> v3: "intrare caldă"
+  tr -> v3: "intrare rece"
+  v3 -> tm -> gas -> to -> tap
+}
+
+rece -> roof.sol: "umplere"
+rece -> house.tmv: "intrare rece TMV"
+rece -> house.tr
+roof.pump -> house.tmv: "apă solară sub presiune"

@@ -1,0 +1,38 @@
+# MQTT exchange between the nodes, the broker and the operator
+...@style
+(** -> **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+(** <-> **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+(** -- **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+(** <- **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+shape: sequence_diagram
+a: "Nodul A" {style: {stroke: "#222222"; fill: "#ffffff"; font-color: "#111111"; font-size: 15}}
+br: "Broker MQTT" {style: {stroke: "#222222"; fill: "#ffffff"; font-color: "#111111"; font-size: 15}}
+b: "Nodul B" {style: {stroke: "#222222"; fill: "#ffffff"; font-color: "#111111"; font-size: 15}}
+op: "Operator" {style: {stroke: "#222222"; fill: "#ffffff"; font-color: "#111111"; font-size: 15}}
+
+start: "Pornire" {
+  a -> br: "CONNECT „sogal-A”, LWT: solar/status online=false"
+  br -> a: "CONNACK"
+  a -> br: "PUBLISH solar/status online=true (QoS 1, reținut)"
+  b -> br: "CONNECT „sogal-B”, LWT: valves/status online=false"
+  br -> b: "CONNACK"
+  b -> br: "SUBSCRIBE solar/telemetry, control/setpoint"
+  br -> b: "SUBACK; consemnul reținut, dacă există"
+}
+run: "Funcționare normală, la fiecare 5 s" {
+  a -> br: "PUBLISH solar/telemetry (QoS 0)"
+  br -> b: "PUBLISH solar/telemetry"
+  b."T_rezervor salvat, date proaspete"
+  b -> br: "PUBLISH valves/telemetry (QoS 0)"
+  br -> op: "PUBLISH valves/telemetry"
+}
+set: "Schimbarea consemnului" {
+  op -> br: "PUBLISH control/setpoint 45 (QoS 1, reținut)"
+  br -> op: "PUBACK"
+  br -> b: "PUBLISH control/setpoint 45"
+}
+fail: "Nodul A dispare fără DISCONNECT" {
+  br -> br: "keep-alive expirat"
+  br -> op: "PUBLISH LWT solar/status online=false"
+  b."după 30 s fără date: GAS_ONLY, vana pe rece,\nreglarea locală continuă"
+}

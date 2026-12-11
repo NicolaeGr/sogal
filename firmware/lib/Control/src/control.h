@@ -39,6 +39,17 @@ void mixer_init(mixer_t *m);
 /* Returns relay direction: +1 towards solar, -1 towards cold, 0 stop. */
 int mixer_step(mixer_t *m, regime_t regime, const mixer_in_t *in, float dt_s);
 
+/* Over-temperature cutoff. Trips when the hottest delivered water reading
+ * stays above the limit for a few seconds; the caller turns a trip into the
+ * FAULT regime, which drives the mixer to cold. */
+typedef struct {
+    float over_s; /* how long the limit has been exceeded */
+} safety_t;
+
+void safety_init(safety_t *s);
+/* temp_c: hottest valid reading of the mix and outlet sensors. */
+bool safety_overtemp(safety_t *s, float temp_c, float dt_s);
+
 #ifdef __cplusplus
 }
 #endif

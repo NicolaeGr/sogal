@@ -81,7 +81,7 @@ main {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
     padding: 18px 22px 40px;
-    max-width: 1500px;
+    max-width: 1560px;
     margin: 0 auto;
 }
 
@@ -511,5 +511,33 @@ button.active {
     }
     .tiles {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* ---- plant schematic ---- */
+
+.schematic {
+    width: 100%;
+    height: auto;
+    display: block;
+    min-width: 0;
+}
+.schematic text {
+    user-select: none;
+}
+
+/* Water flow along pipes: moving dashes. */
+.anim-flow,
+.anim-flow-rev {
+    stroke-dasharray: 6 8;
+    animation: pipe-flow 0.8s linear infinite;
+}
+.anim-flow-rev {
+    animation-direction: reverse;
+}
+
+@keyframes pipe-flow {
+    to {
+        stroke-dashoffset: -14;
     }
 }

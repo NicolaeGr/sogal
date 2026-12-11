@@ -1,0 +1,33 @@
+# Node B: loop(). Control runs on every pass, the network never blocks it.
+...@style
+(** -> **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+(** <-> **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+(** -- **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+(** <- **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+direction: down
+
+loop: "1" {class: conn}
+now: "now = millis()" {class: proc}
+q1: "Au trecut 1 s\nde la ultimul\nciclu de control?" {class: dec}
+ctl: "Ciclul de control\n(fig. control_tick)" {class: sub}
+q5: "Au trecut 5 s\nde la ultima\nevaluare a regimului?" {class: dec}
+reg: "Evaluare regim (automat cu stări):\nT_rezervor de la Nodul A, date proaspete?,\ndefect local sau supratemperatură" {class: sub}
+qp: "Au trecut 5 s\nde la ultima\npublicare?" {class: dec}
+qc: "MQTT\nconectat?" {class: dec}
+pub: "Publicare sogal/valves/telemetry (QoS 0):\nregim, consemn, T_ieșire, debit, poziție vană, defecte\nși sogal/valves/status (QoS 1, reținut)" {class: io}
+net: "Întreținerea rețelei\n(fig. service_network)" {class: sub}
+back: "1" {class: conn}
+
+loop -> now -> q1
+q1 -> ctl: Da
+q1 -> q5: Nu
+ctl -> q5
+q5 -> reg: Da
+q5 -> qp: Nu
+reg -> qp
+qp -> qc: Da
+qp -> net: Nu
+qc -> pub: Da
+qc -> net: Nu
+pub -> net
+net -> back

@@ -1,0 +1,28 @@
+# on_message(), firmware/src/nodeb/main.cpp
+...@style
+(** -> **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+(** <-> **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+(** -- **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+(** <- **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
+direction: down
+
+s: "on_message()" {class: term}
+q1: "topic =\nsogal/solar/telemetry?" {class: dec}
+parse: "Decodare JSON;\nT_rezervor cu calitate „ok”?" {class: dec}
+save: "Salvare T_rezervor\nși momentul recepției" {class: proc}
+q2: "topic =\nsogal/control/setpoint?" {class: dec}
+q3: "30 ≤ valoare ≤ 60 °C?" {class: dec}
+sp: "consemn = valoare" {class: proc}
+e: "Sfârșit" {class: term}
+
+s -> q1
+q1 -> parse: Da
+q1 -> q2: Nu
+parse -> save: Da
+parse -> e: Nu
+save -> e
+q2 -> q3: Da
+q2 -> e: Nu
+q3 -> sp: Da
+q3 -> e: Nu
+sp -> e

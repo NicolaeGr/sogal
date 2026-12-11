@@ -101,6 +101,13 @@
               toxiproxy # loss/latency fault injection
               # mermaid-cli       # render docs/diagrams
 
+              # docs/schematics/render.sh: Fritzing schematics, headless
+              fritzing
+              xvfb-run
+              librsvg
+              # docs/diagrams: flowcharts and block diagrams (D2)
+              d2
+
               esp-emu
               esp-emu-relay
             ];
