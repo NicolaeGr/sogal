@@ -1,4 +1,3 @@
-/* cc -std=c11 -Wall -Wextra test_control.c control.c -o test && ./test */
 #include <assert.h>
 #include <stdio.h>
 #include "control.h"
@@ -78,16 +77,16 @@ static void test_mixer_prepositions_without_flow(void)
 
 static void test_overtemp(void)
 {
-    safety_t s;
-    safety_init(&s);
+    overtemp_t s;
+    overtemp_init(&s);
 
-    assert(!safety_overtemp(&s, 48.0f, 1.0f)); /* TMV clamp: fine */
-    assert(!safety_overtemp(&s, 55.0f, 1.0f));
-    assert(!safety_overtemp(&s, 55.0f, 1.0f));
-    assert(!safety_overtemp(&s, 45.0f, 1.0f)); /* a spike resets */
-    assert(!safety_overtemp(&s, 55.0f, 1.0f));
-    assert(!safety_overtemp(&s, 55.0f, 1.0f));
-    assert(safety_overtemp(&s, 55.0f, 1.0f));  /* 3 s over: trip */
+    assert(!overtemp_step(&s, 48.0f, 1.0f)); /* TMV clamp: fine */
+    assert(!overtemp_step(&s, 55.0f, 1.0f));
+    assert(!overtemp_step(&s, 55.0f, 1.0f));
+    assert(!overtemp_step(&s, 45.0f, 1.0f)); /* a spike resets */
+    assert(!overtemp_step(&s, 55.0f, 1.0f));
+    assert(!overtemp_step(&s, 55.0f, 1.0f));
+    assert(overtemp_step(&s, 55.0f, 1.0f));  /* 3 s over: trip */
 
     /* A trip drives the mixer cold whatever the regime was. */
     regime_fsm_t f;

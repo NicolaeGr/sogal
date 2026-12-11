@@ -1,6 +1,6 @@
 CC = cc
 CFLAGS = -std=c11 -Wall -Wextra
-INC = -Ifirmware/lib/Control/src -Ifirmware/lib/Protocol/src
+INC = -Ifirmware/lib/control -Ifirmware/lib/protocol
 
 .PHONY: test py-test sim schematics diagrams
 
@@ -20,10 +20,10 @@ schematics:
 diagrams:
 	./docs/diagrams/render.sh
 
-build/test_control: firmware/test/test_control.c firmware/lib/Control/src/control.c
+build/test_control: firmware/test/test_control.c firmware/lib/control/control.c
 	@mkdir -p build
 	$(CC) $(CFLAGS) $(INC) $^ -o $@
 
-build/test_protocol: firmware/test/test_protocol.c firmware/lib/Protocol/src/protocol.c
+build/test_protocol: firmware/test/test_protocol.c firmware/lib/protocol/protocol.c
 	@mkdir -p build
 	$(CC) $(CFLAGS) $(INC) $^ -o $@ -lm
