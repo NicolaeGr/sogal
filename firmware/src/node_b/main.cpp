@@ -136,7 +136,8 @@ static void control_tick(unsigned long now)
         log_regime_change(before);
     }
 
-    mixer_in_t in = { setpoint_c, water.hot_c, water.cold_c, water.mix_c, water.flow_lpm };
+    mixer_in_t in = { setpoint_c, water.hot_c, water.cold_c, water.mix_c,
+                      water.flow_lpm };
     actuators_set_mixer(mixer_step(&mixer, fsm.state, &in, dt));
 }
 

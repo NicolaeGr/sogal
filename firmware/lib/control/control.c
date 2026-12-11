@@ -121,7 +121,7 @@ int mixer_step(mixer_t *m, regime_t regime, const mixer_in_t *in, float dt_s)
     float ff = span > 1.0f ? (in->set_c - in->cold_c) / span : 1.0f;
     ff = clampf(ff, 0.0f, 1.0f);
 
-    /* Without flow the mix sensor reads standing water, so only feedforward is used. */
+    /* Without flow the mix sensor reads standing water: feedforward only. */
     if (in->flow_lpm < MIN_FLOW_LPM) {
         m->integral = 0;
         return drive(m, ff, dt_s);

@@ -37,7 +37,8 @@ typedef struct {
 /* Encoders return the length written, or -1 if buf is too small. */
 int proto_encode_solar(char *buf, size_t n, unsigned seq, const solar_sample_t *s);
 int proto_encode_valves(char *buf, size_t n, unsigned seq, const valve_state_t *v);
-int proto_encode_status(char *buf, size_t n, const char *node, bool online, unsigned seq);
+int proto_encode_status(char *buf, size_t n, const char *node, bool online,
+                        unsigned seq);
 
 /* True if all three temperatures were found. Missing fields keep their value. */
 bool proto_parse_solar(const char *json, solar_sample_t *s);

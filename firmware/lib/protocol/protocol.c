@@ -49,7 +49,8 @@ int proto_encode_solar(char *buf, size_t n, unsigned seq, const solar_sample_t *
     int r = snprintf(buf, n,
                      "{\"v\":%d,\"node\":\"A\",\"seq\":%u,"
                      "\"tank_c\":%.1f,\"collector_c\":%.1f,\"ambient_c\":%.1f,"
-                     "\"quality\":{\"tank\":\"%s\",\"collector\":\"%s\",\"ambient\":\"%s\"}}",
+                     "\"quality\":{\"tank\":\"%s\",\"collector\":\"%s\","
+                     "\"ambient\":\"%s\"}}",
                      SCHEMA_VERSION, seq, s->tank_c, s->collector_c, s->ambient_c,
                      quality_name(s->tank_q), quality_name(s->collector_q),
                      quality_name(s->ambient_q));
@@ -67,7 +68,8 @@ int proto_encode_valves(char *buf, size_t n, unsigned seq, const valve_state_t *
     return checked(r, n);
 }
 
-int proto_encode_status(char *buf, size_t n, const char *node, bool online, unsigned seq)
+int proto_encode_status(char *buf, size_t n, const char *node, bool online,
+                        unsigned seq)
 {
     int r = snprintf(buf, n, "{\"v\":%d,\"node\":\"%s\",\"online\":%s,\"seq\":%u}",
                      SCHEMA_VERSION, node, online ? "true" : "false", seq);
