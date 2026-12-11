@@ -13,18 +13,18 @@ a: "Nodul A (acoperiș)" {
   class: grp
   direction: down
   s1: "TMP117 ×3\nrezervor, colector, ambiant" {class: block}
-  mcu: "ESP32-DevKitC\nfirmware nod A" {class: proc}
+  mcu: "ESP32-DevKitC" {class: proc}
   ps: "Sursă 230 V~ → 5 V" {class: block}
   s1 -> mcu: "I²C"
   ps -> mcu: "5 V"
 }
 
-b: "Nodul B (interior, lângă vană)" {
+b: "Nodul B (interior)" {
   class: grp
   direction: down
   s1: "TMP117 ×4\napă rece, caldă,\namestec, ieșire" {class: block}
   f: "YF-S201\ndebitmetru" {class: block}
-  mcu: "ESP32-DevKitC\nfirmware nod B:\nregimuri, regulator,\nprotecții" {class: proc}
+  mcu: "ESP32-DevKitC" {class: proc}
   k: "Modul relee\n2 canale" {class: block}
   m: "Servomotor ESBE\n3 puncte + vană\ncu 3 căi" {class: block}
   ps: "Sursă 230 V~ → 5 V" {class: block}
@@ -40,10 +40,10 @@ net: "Rețea locală" {
   direction: down
   r: "Router Wi-Fi\n802.11 b/g/n" {class: block}
   br: "Broker MQTT\nMosquitto, port 1883" {class: block}
-  op: "Operator\nMQTT Explorer /\ncamera de control" {class: block}
+  op: "Client MQTT\n(operator)" {class: block}
   r -> br: "TCP/IP"
   br -> op: "MQTT" {style.stroke-dash: 3}
 }
 
-a.mcu -> net.r: "Wi-Fi\nMQTT: telemetrie A"
-b.mcu <-> net.r: "Wi-Fi\nMQTT: telemetrie B,\nconsemn, date A"
+a.mcu -> net.r: "Wi-Fi"
+b.mcu <-> net.r: "Wi-Fi"

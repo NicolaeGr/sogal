@@ -322,6 +322,7 @@ def assemble(tpl_dir: Path, out_docx: Path, doc: Doc, pages, fields):
     front = d[body_start:front_end]
     for old, new in fields:
         front = replace_in_runs(front, old, new)
+    front = continut.ajusteaza_front(front)
     body = toc_xml(doc.toc, pages) + "".join(doc.parts)
     body = body.replace("<!--SECT:portrait-->", section_break(sect, False))
     body = body.replace("<!--SECT:landscape-->", section_break(sect, True))

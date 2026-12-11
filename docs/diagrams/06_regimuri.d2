@@ -11,22 +11,22 @@ classes: {
 }
 
 init: "" {shape: circle; width: 16; style: {fill: "#222222"; stroke: "#222222"}}
-gas: "GAS_ONLY\nvana pe apă rece,\ngazul încălzește la consemn" {class: st}
-trim: "TRIM\nvana pe partea solară,\ngazul completează" {class: st}
-blend: "BLEND\nvana amestecă apa solară\ncu apă rece la consemn" {class: st}
-fault: "FAULT\nvana pe apă rece, alertă" {class: st}
+gas: "GAS_ONLY\nvană: rece\ngaz: încălzește" {class: st}
+trim: "TRIM\nvană: reglare\ngaz: completează" {class: st}
+blend: "BLEND\nvană: reglare\ngaz: oprit" {class: st}
+fault: "FAULT\nvană: rece" {class: st}
 
 init -> gas
-gas -> trim: "T_rez > 30 °C\ntimp de 60 s"
+gas -> trim: "T_rez > 30 °C, 60 s"
 trim -> blend: "T_rez > 47 °C"
 blend -> trim: "T_rez < 44 °C"
 trim -> gas: "T_rez < 27 °C"
-trim -> gas: "date A lipsă\n> 30 s"
-blend -> gas: "date A lipsă\n> 30 s"
-gas -> fault: "defect senzor B sau\nT > 50 °C timp de 3 s"
+trim -> gas: "fără date A\n30 s"
+blend -> gas: "fără date A\n30 s"
+gas -> fault: "defect senzor B\nsau T > 50 °C, 3 s"
 fault -> gas: "60 s fără defect"
 
-legend: "Notă. T_rez = temperatura rezervorului solar, primită de la Nodul A.\nTranzițiile pe temperatură au loc numai după cel puțin 120 s în starea curentă.\nLipsa datelor de la Nodul A și defectele trec imediat; FAULT se atinge din orice stare." {
+legend: "Tranzițiile pe temperatură: după minimum 120 s în starea curentă." {
   shape: text
   near: bottom-center
   style: {font-size: 14; font-color: "#111111"}

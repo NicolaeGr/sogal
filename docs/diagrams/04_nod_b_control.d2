@@ -7,14 +7,14 @@
 direction: down
 
 start: "control_tick()" {class: term}
-dt: "dt = timpul de la ciclul precedent (max. 5 s)" {class: proc}
-read: "Citire TMP117: T_rece 0x48, T_cald 0x49,\nT_amestec 0x4A, T_ieșire 0x4B\nși debitul (impulsuri / timp, 450 imp/L)" {class: io}
-hot: "T_max = cea mai mare citire validă\ndintre T_amestec și T_ieșire" {class: proc}
-q: "T_max > 50 °C\ncel puțin 3 s?" {class: dec}
-qf: "Regimul este\ndeja FAULT?" {class: dec}
-fault: "Trecere imediată în FAULT\nmesaj în monitorul serial" {class: proc}
-mix: "Regulatorul vanei de amestec\n(fig. mixer_step)" {class: sub}
-rel: "Comandă relee: +1 → DESCH (GPIO25),\n−1 → ÎNCH (GPIO26), 0 → ambele oprite" {class: io}
+dt: "dt = min(t − t_ctrl, 5 s)" {class: proc}
+read: "Citire T_rece, T_cald,\nT_amestec, T_ieșire, debit" {class: io}
+hot: "T_max = max(T_amestec, T_ieșire)" {class: proc}
+q: "T_max > 50 °C ≥ 3 s\nsau senzor defect?" {class: dec}
+qf: "regim = FAULT?" {class: dec}
+fault: "regim = FAULT" {class: proc}
+mix: "dir = mixer_step()" {class: sub}
+rel: "dir = +1: GPIO25 = 1\ndir = −1: GPIO26 = 1\ndir = 0: ambele 0" {class: io}
 end: "Sfârșit" {class: term}
 
 start -> dt -> read -> hot -> q

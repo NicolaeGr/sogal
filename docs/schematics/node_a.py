@@ -66,12 +66,12 @@ def build(path):
     s.to_gnd((ps1, "GND"), dx=2)
 
     notes = [
-        "Nod A - schemă electrică de principiu",
+        "Sogal - Nod A (acoperiș)",
+        "Schemă electrică de principiu",
         "",
-        "1. Toți senzorii sunt pe aceeași magistrală I2C (SDA = GPIO21, SCL = GPIO22, 100 kHz).",
-        "2. Adresa TMP117 se alege cu ADD0: GND 0x48, VCC 0x49, SDA 0x4A.",
-        "3. Pull-up-urile I2C sunt R1/R2; jumperele de pull-up de pe module se deschid.",
-        "4. Pompa are presostat propriu și nu este comandată de nod.",
+        "Note:",
+        "1. Adrese TMP117 (ADD0): U2 0x48, U3 0x49, U4 0x4A.",
+        "2. Rezistoarele pull-up de pe modulele TMP117 nu se montează.",
     ]
     for i, line in enumerate(notes):
         if line:

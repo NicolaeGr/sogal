@@ -8,8 +8,8 @@ direction: down
 
 s: "on_message()" {class: term}
 q1: "topic =\nsogal/solar/telemetry?" {class: dec}
-parse: "Decodare JSON;\nT_rezervor cu calitate „ok”?" {class: dec}
-save: "Salvare T_rezervor\nși momentul recepției" {class: proc}
+parse: "Decodare JSON\ncalitate T_rez = „ok”?" {class: dec}
+save: "T_rez = valoare\nt_solar = t" {class: proc}
 q2: "topic =\nsogal/control/setpoint?" {class: dec}
 q3: "30 ≤ valoare ≤ 60 °C?" {class: dec}
 sp: "consemn = valoare" {class: proc}

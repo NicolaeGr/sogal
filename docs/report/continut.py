@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 
 AUTOR = "Grosu Nicolae"
-GRUPA = "CR-___"
+GRUPA = "CR-251FR"
 AN = "2026"
 DISCIPLINA = "Structuri de calcul și comunicare"
 TEMA = "Sistem de comandă a apei calde solar–gaz pe bază de ESP32 și protocolul MQTT"
@@ -29,6 +29,16 @@ CAMPURI = [
     ("(Arduino IDE)", "(PlatformIO, C/C++)"),
     ("(ESP, NodeMCU, Genuino)", "(ESP32, emulatorul esp-emu)"),
 ]
+
+
+def ajusteaza_front(xml):
+    """„CR-251FR” e mai lung decât „CR-201”: un tab mai puțin pe rândul autorului."""
+    k = xml.index("st. gr. CR-")
+    p_end = xml.index("</w:p>", k)
+    m = re.search(r"<w:r [^>]*>(?:<w:rPr>(?:(?!</w:rPr>).)*</w:rPr>)?<w:tab/></w:r>", xml[k:p_end], re.S)
+    if m:
+        xml = xml[:k + m.start()] + xml[k + m.end():]
+    return xml
 
 
 class Num:
@@ -313,8 +323,8 @@ def scrie(d, root: Path, results: Path):
         "proiect contează următoarele: controlerul I²C hardware (folosit pe GPIO21/SDA și "
         "GPIO22/SCL), întreruperile pe front pe orice pin de intrare (GPIO34 pentru debitmetru) "
         "și stiva TCP/IP cu Wi-Fi, pe care rulează clientul MQTT. GPIO34 este doar de intrare "
-        "și nu are rezistor intern de pull-up, ceea ce nu deranjează, pentru că debitmetrul are "
-        "ieșire cu pull-up propriu.")
+        "și nu are rezistor intern de pull-up; semnalul debitmetrului ajunge la el printr-un "
+        "divizor rezistiv (secțiunea 3.3).")
     d.p("Aceeași placă, ESP32-WROOM-32E, este modelată de emulatorul `esp-emu`, astfel încât "
         "imaginea de firmware compilată pentru placă rulează nemodificată și în simulare.")
     d.h2("3.2 Senzorul de temperatură TMP117")
@@ -333,8 +343,10 @@ def scrie(d, root: Path, results: Path):
         "ieșirea dă un impuls, iar frecvența impulsurilor este proporțională cu debitul: "
         "aproximativ 450 de impulsuri pe litru, adică f [Hz] = 7,5 · Q [L/min]. Nodul B "
         "numără impulsurile într-o întrerupere pe frontul descrescător și calculează debitul "
-        "o dată pe secundă din numărul de impulsuri și timpul scurs. Debitmetrul se montează "
-        "după vana de amestec, unde apa nu depășește temperatura de lucru a carcasei.")
+        "o dată pe secundă din numărul de impulsuri și timpul scurs. Senzorul se alimentează "
+        "la 5 V, iar ieșirea lui are nivelul de 5 V, prea mare pentru ESP32; divizorul R3/R4 "
+        "(10 kΩ / 20 kΩ) o coboară la 5 · 20 / 30 ≈ 3,3 V. Debitmetrul se montează după vana "
+        "de amestec, unde apa nu depășește temperatura de lucru a carcasei.")
     d.h2("3.4 Vana cu trei căi și servomotorul")
     d.p("Vana rotativă ESBE VRG 131 are trei racorduri: două intrări (apă solară și apă "
         "rece) și o ieșire. Servomotorul ARA 661 o rotește cu 90° în 120 s. Comanda în "
@@ -349,9 +361,10 @@ def scrie(d, root: Path, results: Path):
     d.p("Servomotorul lucrează la 230 V~, deci nu poate fi comandat direct de pinii de 3,3 V "
         "ai ESP32. Se folosește un modul cu două relee optoizolate: GPIO25 comandă releul de "
         "deschidere, GPIO26 pe cel de închidere. Firmware-ul nu activează niciodată ambele "
-        "relee deodată; în schema reală se recomandă și o interblocare prin contactele "
-        "normal-închise ale releelor, ca să nu existe nicio cale software prin care ambele faze "
-        "să ajungă simultan la motor.")
+        "relee deodată, iar schema are în plus o interblocare hardware: faza ajunge la "
+        "contactul comun al releului de închidere numai prin contactul normal-închis NC1 al "
+        "releului de deschidere. Cât timp releul de deschidere este acționat, faza de "
+        "închidere nu poate fi alimentată, indiferent de starea firmware-ului.")
     d.h2("3.6 Vana termostatică, pompa și încălzitorul pe gaz")
     d.p("Vana termostatică de amestec (TMV) este un element pur mecanic: un element "
         "termostatic cu ceară deschide sau închide intrarea de apă rece astfel încât apa de "
@@ -395,7 +408,8 @@ def scrie(d, root: Path, results: Path):
         "prin încălzitorul pe gaz spre robinete. Nu există nicio cale ocolitoare: dacă vana "
         "este pe rece, încălzitorul pe gaz face toată treaba; dacă apa amestecată are deja "
         "temperatura de consemn, el nu se aprinde.".replace("{F}", "Figura 4.1"))
-    d.image(dia / "10_instalatie.png", n.f(), "Schema instalației și amplasarea senzorilor")
+    d.image(dia / "10_instalatie.png", n.f(), "Schema instalației și amplasarea senzorilor",
+            max_h_cm=17)
     d.h2("4.2 Schema funcțională a sistemului")
     d.p("Schema funcțională ({F}) prezintă cele trei părți ale sistemului: Nodul A cu "
         "senzorii de pe acoperiș, Nodul B cu senzorii, debitmetrul, releele și servomotorul "
@@ -410,8 +424,9 @@ def scrie(d, root: Path, results: Path):
         "deconectează, ca să nu rezulte o rezistență echivalentă prea mică. Nodul se "
         "alimentează de la rețea printr-un modul HLK-PM05.".replace("{F}", "Figura 4.3"))
     d.p("Nodul B ({F}) are patru senzori TMP117 pe magistrala I²C (toate cele patru adrese "
-        "posibile), debitmetrul pe GPIO34 și modulul de relee pe GPIO25 și GPIO26. Contactele "
-        "releelor alimentează cele două faze ale servomotorului vanei. Conexiunile ambelor "
+        "posibile), debitmetrul pe GPIO34 prin divizorul R3/R4 și modulul de relee K1 pe GPIO25 "
+        "și GPIO26. Contactele releelor alimentează cele două faze ale servomotorului M1, cu "
+        "interblocare prin NC1. Conexiunile ambelor "
         "noduri sunt rezumate în Tabelul 4.1.".replace("{F}", "Figura 4.4"))
     d.table(n.t(), "Conexiunile electrice ale nodurilor",
             ["Nod", "Semnal", "Pin ESP32", "Dispozitiv", "Adresă / observații"],
@@ -750,6 +765,7 @@ BIBLIOGRAFIE = [
 VERDICT = {
     "baseline": "trecut",
     "senzor_b": "trecut",
+    "broker": "trecut",
 }
 
 OBSERVATII = {
@@ -765,6 +781,25 @@ OBSERVATII = {
         "La 480 s consemnul de 45 °C ajunge la Nodul B prin MQTT; vana se deschide în circa "
         "12 s până la 91 %, iar T_amestec se stabilizează la 45,3 °C. Eroarea maximă de "
         "2,69 °C din măsurători este chiar saltul de consemn, nu o abatere a reglării.",
+    ],
+    "broker": [
+        "Brokerul se oprește la 360 s. Ultimul mesaj al Nodului A ajunsese chiar înainte, "
+        "așa că Nodul B trece din BLEND în GAS_ONLY la 386 s: 30 s fără date proaspete, "
+        "plus cel mult 5 s până la următoarea evaluare a regimului.",
+        "Până la trecerea în GAS_ONLY reglarea continuă normal, fără broker: T_amestec "
+        "rămâne la 42,3 °C. După trecere vana se închide spre apă rece, iar gazul preia "
+        "încălzirea; T_ieșire maximă pe tot testul a fost 45,0 °C.",
+        "Monitorul serial al Nodului B arată încercările de reconectare la 361, 363, 366, "
+        "371, 380, 397, 428 și 459 s, adică pauze de 2, 3, 5, 9, 17 și apoi 31 s. Brokerul "
+        "repornește la 480 s, iar nodul se reconectează la 489 s, la următoarea încercare "
+        "programată.",
+        "Pe graficul poziției vanei se văd mici opriri în timpul închiderii (de exemplu la "
+        "427 s și 459 s): în timpul unei încercări de conectare blocante releele sunt oprite "
+        "intenționat.",
+        "După reconectare telemetria Nodului A ajunge din nou, iar la 546 s, după 60 s cu "
+        "rezervorul peste 30 °C, sistemul revine în TRIM și vana se deschide din nou spre solar.",
+        "Prețul acestei strategii prudente este că, pe durata căderii brokerului, apa a "
+        "fost încălzită cu gaz deși rezervorul solar era fierbinte.",
     ],
     "senzor_b": [
         "În aceeași secundă în care senzorul de amestec dispare (360 s), Nodul B trece din "

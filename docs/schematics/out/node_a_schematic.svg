@@ -435,35 +435,35 @@
  <g partID="10710">
   <g transform="translate(8000,5100)">
    <g id="schematicText" >
-    <text fill="black" font-family="Droid Sans" font-size="100" font-weight="400" id="label" stroke-width="0" text-anchor="middle" x="1398.84" xml:space="preserve"  xmlns:xml="http://www.w3.org/XML/1998/namespace" y="120.625">4. Pompa are presostat propriu &#x219;i nu este comandat&#x103; de nod.</text>
+    <text fill="black" font-family="Droid Sans" font-size="100" font-weight="400" id="label" stroke-width="0" text-anchor="middle" x="1457.98" xml:space="preserve"  xmlns:xml="http://www.w3.org/XML/1998/namespace" y="120.625">2. Rezistoarele pull-up de pe modulele TMP117 nu se monteaz&#x103;.</text>
    </g>
   </g>
  </g>
  <g partID="10700">
   <g transform="translate(8000,4920)">
    <g id="schematicText" >
-    <text fill="black" font-family="Droid Sans" font-size="100" font-weight="400" id="label" stroke-width="0" text-anchor="middle" x="1778.25" xml:space="preserve"  xmlns:xml="http://www.w3.org/XML/1998/namespace" y="120.625">3. Pull-up-urile I2C sunt R1/R2; jumperele de pull-up de pe module se deschid.</text>
+    <text fill="black" font-family="Droid Sans" font-size="100" font-weight="400" id="label" stroke-width="0" text-anchor="middle" x="1236" xml:space="preserve"  xmlns:xml="http://www.w3.org/XML/1998/namespace" y="120.625">1. Adrese TMP117 (ADD0): U2 0x48, U3 0x49, U4 0x4A.</text>
    </g>
   </g>
  </g>
  <g partID="10690">
   <g transform="translate(8000,4740)">
    <g id="schematicText" >
-    <text fill="black" font-family="Droid Sans" font-size="100" font-weight="400" id="label" stroke-width="0" text-anchor="middle" x="1560.06" xml:space="preserve"  xmlns:xml="http://www.w3.org/XML/1998/namespace" y="120.625">2. Adresa TMP117 se alege cu ADD0: GND 0x48, VCC 0x49, SDA 0x4A.</text>
+    <text fill="black" font-family="Droid Sans" font-size="100" font-weight="400" id="label" stroke-width="0" text-anchor="middle" x="142.418" xml:space="preserve"  xmlns:xml="http://www.w3.org/XML/1998/namespace" y="120.625">Note:</text>
    </g>
   </g>
  </g>
  <g partID="10680">
-  <g transform="translate(8000,4560)">
+  <g transform="translate(8000,4380)">
    <g id="schematicText" >
-    <text fill="black" font-family="Droid Sans" font-size="100" font-weight="400" id="label" stroke-width="0" text-anchor="middle" x="1945.66" xml:space="preserve"  xmlns:xml="http://www.w3.org/XML/1998/namespace" y="120.625">1. To&#x21b;i senzorii sunt pe aceea&#x219;i magistral&#x103; I2C (SDA = GPIO21, SCL = GPIO22, 100 kHz).</text>
+    <text fill="black" font-family="Droid Sans" font-size="100" font-weight="400" id="label" stroke-width="0" text-anchor="middle" x="680.034" xml:space="preserve"  xmlns:xml="http://www.w3.org/XML/1998/namespace" y="120.625">Schem&#x103; electric&#x103; de principiu</text>
    </g>
   </g>
  </g>
  <g partID="10670">
   <g transform="translate(8000,4200)">
    <g id="schematicText" >
-    <text fill="black" font-family="Droid Sans" font-size="100" font-weight="400" id="label" stroke-width="0" text-anchor="middle" x="856.713" xml:space="preserve"  xmlns:xml="http://www.w3.org/XML/1998/namespace" y="120.625">Nod A - schem&#x103; electric&#x103; de principiu</text>
+    <text fill="black" font-family="Droid Sans" font-size="100" font-weight="400" id="label" stroke-width="0" text-anchor="middle" x="553.345" xml:space="preserve"  xmlns:xml="http://www.w3.org/XML/1998/namespace" y="120.625">Sogal - Nod A (acoperi&#x219;)</text>
    </g>
   </g>
  </g>

@@ -10,7 +10,7 @@ classes: {
 }
 
 sp: "T_consemn\n(42 °C)" {shape: text; style.font-size: 15}
-dist: "T_cald, T_rece\n(măsurate)" {shape: text; style.font-size: 15}
+dist: "T_cald, T_rece" {shape: text; style.font-size: 15}
 s1: "Σ" {class: sum}
 db: "Zonă moartă\n±0,5 °C" {class: block}
 pi: "Regulator PI\nKp = 0,02, Ki = 0,002\nanti-windup" {class: block}
@@ -18,7 +18,7 @@ ff: "Precompensare\nu_ff = (T_consemn − T_rece)\n/ (T_cald − T_rece)" {class
 s2: "Σ" {class: sum}
 lim: "Limitare\n0…1" {class: block}
 act: "Acționare 3 puncte\nrelee DESCH/ÎNCH\ncursă 120 s" {class: block}
-proc: "Vana cu 3 căi\n+ amestec în conductă\n(întârziere)" {class: block}
+proc: "Vană cu 3 căi\n+ conductă" {class: block}
 sen: "Senzor T_amestec\nTMP117 0x4A" {class: block}
 out: "T_amestec" {shape: text; style.font-size: 15}
 

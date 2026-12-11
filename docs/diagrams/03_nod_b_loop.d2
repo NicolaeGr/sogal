@@ -8,14 +8,14 @@ direction: down
 
 loop: "1" {class: conn}
 now: "now = millis()" {class: proc}
-q1: "Au trecut 1 s\nde la ultimul\nciclu de control?" {class: dec}
-ctl: "Ciclul de control\n(fig. control_tick)" {class: sub}
-q5: "Au trecut 5 s\nde la ultima\nevaluare a regimului?" {class: dec}
-reg: "Evaluare regim (automat cu stări):\nT_rezervor de la Nodul A, date proaspete?,\ndefect local sau supratemperatură" {class: sub}
-qp: "Au trecut 5 s\nde la ultima\npublicare?" {class: dec}
+q1: "t − t_ctrl ≥ 1 s?" {class: dec}
+ctl: "control_tick()" {class: sub}
+q5: "t − t_reg ≥ 5 s?" {class: dec}
+reg: "regime_tick()" {class: sub}
+qp: "t − t_pub ≥ 5 s?" {class: dec}
 qc: "MQTT\nconectat?" {class: dec}
-pub: "Publicare sogal/valves/telemetry (QoS 0):\nregim, consemn, T_ieșire, debit, poziție vană, defecte\nși sogal/valves/status (QoS 1, reținut)" {class: io}
-net: "Întreținerea rețelei\n(fig. service_network)" {class: sub}
+pub: "PUBLISH valves/telemetry (QoS 0)\nPUBLISH valves/status (QoS 1, retain)" {class: io}
+net: "service_network()" {class: sub}
 back: "1" {class: conn}
 
 loop -> now -> q1
