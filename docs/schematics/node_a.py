@@ -1,9 +1,9 @@
-"""Node A (roof): ESP32 with three TMP117 and a BH1750 on one I2C bus."""
+"""Node A (roof): ESP32 with three TMP117 on one I2C bus."""
 
 import sys
 
 from fzgen import Sketch, resistor
-from parts import esp32, tmp117, bh1750, mains, psu
+from parts import esp32, tmp117, mains, psu
 
 
 def build(path):
@@ -23,8 +23,7 @@ def build(path):
     t_tank = s.add(tmp117("T_rezervor", "0x48"), 76, ty)
     t_coll = s.add(tmp117("T_colector", "0x49"), 94, ty)
     t_amb = s.add(tmp117("T_ambiant", "0x4A"), 112, ty)
-    lux = s.add(bh1750(), 130, ty)
-    devs = [t_tank, t_coll, t_amb, lux]
+    devs = [t_tank, t_coll, t_amb]
 
     r_scl = s.add(resistor("4,7k"), 64, -4, "R1")
     r_sda = s.add(resistor("4,7k"), 69, -2, "R2")
@@ -47,7 +46,6 @@ def build(path):
         s.to_gnd((d, "GND"))
 
     s.to_gnd((t_tank, "ADD0"))
-    s.to_gnd((lux, "ADDR"))
     x, y = s.pin(t_coll, "ADD0")
     sup = s.sup_at("+3V3", (rx_coll, ty - 2))
     s.wire((t_coll, "ADD0"), sup, via=[(x, y + 1), (rx_coll, y + 1)])
@@ -71,7 +69,7 @@ def build(path):
         "Nod A - schemă electrică de principiu",
         "",
         "1. Toți senzorii sunt pe aceeași magistrală I2C (SDA = GPIO21, SCL = GPIO22, 100 kHz).",
-        "2. Adresa TMP117 se alege cu ADD0: GND 0x48, VCC 0x49, SDA 0x4A; BH1750 cu ADDR la GND: 0x23.",
+        "2. Adresa TMP117 se alege cu ADD0: GND 0x48, VCC 0x49, SDA 0x4A.",
         "3. Pull-up-urile I2C sunt R1/R2; jumperele de pull-up de pe module se deschid.",
         "4. Pompa are presostat propriu și nu este comandată de nod.",
     ]
