@@ -54,3 +54,11 @@ Stare la 11.12.2026: raportul se generează complet (60 p.), cu rezultatele pent
 
 https://claude.ai/artifact/An8pm6GtjmVm312btRCRZj (14 slide-uri, varianta C).
 De actualizat după scenarii: slide-ul 12 (rândurile `nod_a` și `latenta`).
+
+## Constatare în `latenta` (12.12.2026)
+
+- `rezumat.md` nu are nicio schimbare de regim, iar în `mqtt.csv` apare o singură pereche
+  de mesaje `valves/telemetry`: rularea pare stricată (Nodul B aproape nu a publicat sau
+  nu a ieșit din GAS_ONLY). De verificat `serial_b.log` și `broker.log` și de repetat
+  scenariul înainte de a-l pune în raport sau pe slide-ul 12. Până atunci, NU marca
+  `latenta` ca trecut.
