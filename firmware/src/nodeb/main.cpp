@@ -60,8 +60,10 @@ static void on_message(String &topic, String &payload)
         }
     } else if (topic == TOPIC_CONTROL_SETPOINT) {
         float v = strtof(payload.c_str(), NULL);
-        if (v >= 30.0f && v <= 60.0f)
+        if (v >= 30.0f && v <= 60.0f) {
             setpoint = v;
+            Serial.printf("[%lu] setpoint %.1f C\n", millis(), v);
+        }
     }
 }
 
@@ -75,6 +77,9 @@ static void connect_mqtt()
         mqtt.subscribe(TOPIC_SOLAR_TELEMETRY, 1);
         mqtt.subscribe(TOPIC_CONTROL_SETPOINT, 1);
         publish_status(true);
+        Serial.printf("[%lu] mqtt connected\n", millis());
+    } else {
+        Serial.printf("[%lu] mqtt connect failed\n", millis());
     }
 }
 
@@ -113,6 +118,14 @@ void setup()
     lastFlowMs = lastTick = millis();
 }
 
+/* Log every regime change on the serial console. */
+static void note_regime(regime_t before)
+{
+    if (fsm.state != before)
+        Serial.printf("[%lu] regime %s -> %s\n", millis(),
+                      proto_regime_name(before), proto_regime_name(fsm.state));
+}
+
 static bool sensor_fault(const water_t *w)
 {
     return !(w->cold_ok && w->hot_ok && w->mix_ok && w->out_ok);
@@ -131,11 +144,19 @@ static void control_tick(unsigned long now)
     if (water.mix_ok) hottest = water.mix_c;
     if (water.out_ok && water.out_c > hottest) hottest = water.out_c;
     overtemp = safety_overtemp(&safety, hottest, dt);
-    if (overtemp && fsm.state != REG_FAULT) {
-        /* Enter FAULT now rather than at the next 5 s regime tick. */
+    bool lost = sensor_fault(&water);
+    if ((overtemp || lost) && fsm.state != REG_FAULT) {
+        /* Enter FAULT now rather than at the next 5 s regime tick: until then
+         * the mixer would act on the sensor's fault value, or on water that
+         * is already too hot. */
+        regime_t before = fsm.state;
         regime_in_t trip = { lastTankC, false, true };
         regime_step(&fsm, &trip, 0.0f);
-        Serial.printf("over-temperature %.1f C: FAULT\n", hottest);
+        if (overtemp)
+            Serial.printf("[%lu] over-temperature %.1f C\n", millis(), hottest);
+        else
+            Serial.printf("[%lu] sensor fault\n", millis());
+        note_regime(before);
     }
 
     mixer_in_t in = { setpoint, water.hot_c, water.cold_c,
@@ -150,7 +171,9 @@ static void regime_tick(unsigned long now)
     lastRegimeTick = now;
     bool fresh = haveSolar && (now - lastSolarMs) < 30000UL;
     regime_in_t rin = { lastTankC, fresh, sensor_fault(&water) || overtemp };
+    regime_t before = fsm.state;
     regime_step(&fsm, &rin, 5.0f);
+    note_regime(before);
 }
 
 /* Reconnect with exponential backoff, 1 s to 30 s. The connect call blocks,
