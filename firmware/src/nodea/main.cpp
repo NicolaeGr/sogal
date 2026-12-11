@@ -24,8 +24,10 @@ static void connect_mqtt()
     char will[96];
     proto_encode_status(will, sizeof will, "A", false, 0);
     mqtt.setWill(TOPIC_SOLAR_STATUS, will, true, 1);
-    if (mqtt.connect("sogal-A"))
+    if (mqtt.connect("sogal-A")) {
         publish_status(true);
+        Serial.printf("[%lu] mqtt connected\n", millis());
+    }
 }
 
 /* Roof sensors on the local I2C bus; irradiance is optional. */

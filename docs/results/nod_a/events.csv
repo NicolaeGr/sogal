@@ -1,0 +1,4 @@
+t_s,action,args
+10,draw,"{""lpm"": 8}"
+360,link_cut,"{""node"": ""A""}"
+480,link_restore,"{""node"": ""A""}"

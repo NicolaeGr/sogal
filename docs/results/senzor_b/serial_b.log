@@ -1,0 +1,46 @@
+
+    ╻ ╻ ╻ ╻
+   ┏┻━┻━┻━┻┓    ┏━╸┏━┓┏━┓   ┏━╸┏┳┓╻ ╻
+  ━┫       ┣━   ┣╸ ┗━┓┣━┛╺━╸┣╸ ┃┃┃┃ ┃
+  ━┫ ESP32 ┣━   ┗━╸┗━┛╹     ┗━╸╹ ╹┗━┛
+  ━┫       ┣━
+   ┗┳━┳━┳━┳┛    ESP32 series emulator · v1.5.0
+    ╹ ╹ ╹ ╹     https://github.com/espressif/esp-emulator
+
+[INFO  cli::run] Loaded firmware: 1071712 bytes
+[INFO  machine] WiFi SoftAP: WPA2/WPA3 transition enabled (PWE Both) for SSID 'myssid'
+[INFO  cosim] tcp: listening on 127.0.0.1:5692
+[INFO  host::net_user] user-net: DNS forwarder upstream [192.168.100.10:53, 1.1.1.1:53], restrict=false
+[INFO  host::net_user] user-net: backend ready (192.168.4.0/24 (gateway 192.168.4.1, firmware 192.168.4.2), 0 hostfwd rules)
+[INFO  cli::run] Network backend: user-mode (smoltcp NAT, 192.168.4.0/24 (gateway 192.168.4.1, firmware 192.168.4.2); the gateway is host loopback)
+[WARN  cli::run] the emulator's network defaults to 192.168.4.0/24, the subnet ESP-IDF gives a firmware's own soft AP; a future release changes the default to 10.0.2.0/24. Add net=192.168.4.0/24 to --net to keep it, or net=10.0.2.0/24 to switch now
+[INFO  cli::run] Loaded ROM ELF: <embedded esp32> (857500 bytes)
+[INFO  cli::run] Booting from real ROM reset vector (use --skip-rom to bypass)
+[INFO  machine] ROM ELF: 3044 symbols loaded
+[INFO  machine] ROM ELF loaded, 6 functions patched for interception
+[INFO  machine] CPU reset at ROM entry: PC=0x40000400, SP=0x3FFE3F20
+[INFO  cli::run] Starting emulation (chip=esp32, batch_size=50000)
+ets Jul 29 2019 12:21:46
+
+rst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0040,len:4632
+load:0x40078000,len:15612
+ho 0 tail 12 room 4
+load:0x40080400,len:3248
+entry 0x4008059c
+[INFO  cosim] tcp: tcp:1 connected from 127.0.0.1:47214
+[INFO  cosim] consumer "tcp:1" attached (registered as "sogal-nodeB")
+[INFO  cosim] I2C port 0 is answered by parts now
+[1400] mqtt connected
+[120000] regime GAS_ONLY -> TRIM
+[240000] regime TRIM -> BLEND
+[360079] sensor fault
+[360079] regime BLEND -> FAULT
+[480000] regime FAULT -> GAS_ONLY
+[600000] regime GAS_ONLY -> TRIM
+[INFO  cosim] tcp: tcp:1 disconnected
+[INFO  cosim] consumer tcp:1 detached
+[INFO  cli::run] Interrupted (signal)

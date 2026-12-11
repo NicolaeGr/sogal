@@ -1,0 +1,4 @@
+t_s,action,args
+10,draw,"{""lpm"": 8}"
+360,fault,"{""name"": ""mix"", ""kind"": ""disconnect"", ""on"": true}"
+420,fault,"{""name"": ""mix"", ""kind"": ""disconnect"", ""on"": false}"
