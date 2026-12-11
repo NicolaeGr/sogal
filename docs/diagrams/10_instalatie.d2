@@ -15,7 +15,7 @@ roof: "Acoperiș (Nodul A)" {
   style: {fill: "#ffffff"; stroke: "#666666"; stroke-dash: 4; font-size: 16}
   sol: "Încălzitor solar\n120 L, 2,5 m²" {class: pipe}
   pump: "Pompă + vas de presiune\n(presostat propriu)" {class: pipe}
-  ta: "T_rezervor 0x48, T_colector 0x49\nT_ambiant 0x4A, iradiere BH1750" {class: sens}
+  ta: "T_rezervor 0x48, T_colector 0x49\nT_ambiant 0x4A" {class: sens}
   ta -- sol: "pe încălzitor" {style.stroke-dash: 3}
   sol -> pump: "apă caldă"
 }

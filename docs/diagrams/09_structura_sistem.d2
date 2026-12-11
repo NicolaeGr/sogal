@@ -13,11 +13,9 @@ a: "Nodul A (acoperiș)" {
   class: grp
   direction: down
   s1: "TMP117 ×3\nrezervor, colector, ambiant" {class: block}
-  s2: "BH1750\niradiere" {class: block}
   mcu: "ESP32-DevKitC\nfirmware nod A" {class: proc}
   ps: "Sursă 230 V~ → 5 V" {class: block}
   s1 -> mcu: "I²C"
-  s2 -> mcu: "I²C"
   ps -> mcu: "5 V"
 }
 
