@@ -127,13 +127,15 @@ def build(path):
     s.to_gnd((ps1, "GND"), dx=2)
 
     notes = [
-        "Nod B - schemă electrică de principiu",
+        "Sogal - Nod B (interior)",
+        "Schemă electrică de principiu",
         "",
-        "1. K1: NC1 -> COM2 este interblocarea hardware: sensurile DESCH și ÎNCH nu pot fi alimentate simultan.",
-        "2. R3/R4 coboară impulsurile YF-S201 (5 V) la 3,3 V pentru GPIO34 (doar intrare, fără pull-up intern).",
-        "3. Adresa TMP117 se alege cu ADD0: GND 0x48, VCC 0x49, SDA 0x4A, SCL 0x4B.",
-        "4. Pull-up-urile I2C sunt R1/R2; jumperele de pull-up de pe modulele TMP117 se deschid.",
-        "5. Partea de 230 V~ (X1, K1 contacte, M1) se izolează de partea de 3,3/5 V.",
+        "Note:",
+        "1. Adrese TMP117 (ADD0): 0x48, 0x49, 0x4A, 0x4B.",
+        "2. Rezistoarele pull-up de pe modulele TMP117 nu se montează.",
+        "3. R3/R4: divizor 5 V / 3,3 V pentru semnalul F1.",
+        "4. K1: interblocare DESCH/ÎNCH prin NC1.",
+        "5. Circuitele de 230 V~ separate de cele de 3,3/5 V.",
     ]
     for i, line in enumerate(notes):
         if line:

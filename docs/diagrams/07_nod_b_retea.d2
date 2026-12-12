@@ -1,4 +1,4 @@
-# service_network(), firmware/src/nodeb/main.cpp
+# service_network(), firmware/src/node_b/main.cpp
 ...@style
 (** -> **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
 (** <-> **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
@@ -8,13 +8,13 @@ direction: down
 
 s: "service_network()" {class: term}
 q1: "MQTT\nconectat?" {class: dec}
-ml: "mqtt.loop(): keep-alive,\nmesaje primite" {class: proc}
-q2: "Wi-Fi conectat\nși a expirat\npauza de reconectare?" {class: dec}
-stop: "Oprire relee vană\n(conectarea blochează bucla)" {class: proc}
-conn: "LWT pe sogal/valves/status: online = false\nconectare ca „sogal-B”, abonare la\nsogal/solar/telemetry și sogal/control/setpoint\npublicare online = true" {class: io}
-q3: "Conectare\nreușită?" {class: dec}
+ml: "mqtt.loop()" {class: proc}
+q2: "Wi-Fi conectat\nși t ≥ t_recon?" {class: dec}
+stop: "GPIO25, GPIO26 = 0" {class: proc}
+conn: "LWT: valves/status, online = false\nCONNECT „sogal-B”\nSUBSCRIBE solar/telemetry, control/setpoint\nPUBLISH valves/status, online = true" {class: io}
+q3: "CONNACK?" {class: dec}
 ok: "pauză = 1 s" {class: proc}
-ko: "următoarea încercare după pauză\npauză = min(2 · pauză, 30 s)" {class: proc}
+ko: "t_recon = t + pauză\npauză = min(2·pauză, 30 s)" {class: proc}
 e: "Sfârșit" {class: term}
 
 s -> q1

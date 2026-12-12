@@ -4,7 +4,7 @@
 (** <-> **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
 (** -- **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
 (** <- **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
-direction: right
+direction: down
 classes: {
   pipe: {shape: rectangle; style: {stroke: "#222222"; fill: "#eaf2fb"; font-size: 15; font-color: "#111111"; border-radius: 4}}
   sens: {shape: oval; style: {stroke: "#222222"; fill: "#fff7e0"; font-size: 13; font-color: "#111111"}}
@@ -14,8 +14,8 @@ rece: "Rețea apă rece" {class: pipe}
 roof: "Acoperiș (Nodul A)" {
   style: {fill: "#ffffff"; stroke: "#666666"; stroke-dash: 4; font-size: 16}
   sol: "Încălzitor solar\n120 L, 2,5 m²" {class: pipe}
-  pump: "Pompă + vas de presiune\n(presostat propriu)" {class: pipe}
-  ta: "T_rezervor 0x48, T_colector 0x49\nT_ambiant 0x4A, iradiere BH1750" {class: sens}
+  pump: "Pompă + vas de presiune" {class: pipe}
+  ta: "T_rezervor 0x48, T_colector 0x49\nT_ambiant 0x4A" {class: sens}
   ta -- sol: "pe încălzitor" {style.stroke-dash: 3}
   sol -> pump: "apă caldă"
 }

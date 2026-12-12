@@ -1,4 +1,4 @@
-# Node B: setup(), firmware/src/nodeb/main.cpp
+# Node B: setup(), firmware/src/node_b/main.cpp
 ...@style
 (** -> **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
 (** <-> **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
@@ -7,11 +7,11 @@
 direction: down
 
 start: Start {class: term}
-ser: "Serial 115200 baud\nI²C pe GPIO21 (SDA), GPIO22 (SCL), 100 kHz" {class: proc}
-flow: "Debitmetru: GPIO34 intrare,\nîntrerupere pe front descrescător (numărare impulsuri)" {class: proc}
-act: "Relee: GPIO25 (DESCH), GPIO26 (ÎNCH) ieșiri,\nambele oprite" {class: proc}
-net: "Wi-Fi în modul Station, client MQTT (broker, 1883)\nfuncția on_message pentru mesajele primite" {class: proc}
-reg: "Regim inițial: GAS_ONLY\nvană estimată la 100 % (poziție necunoscută)\nprotecție la supratemperatură resetată" {class: proc}
+ser: "Serial 115200 baud\nI²C: SDA GPIO21, SCL GPIO22, 100 kHz" {class: proc}
+flow: "GPIO34: intrare,\nîntrerupere pe front descrescător" {class: proc}
+act: "GPIO25, GPIO26: ieșiri, nivel 0" {class: proc}
+net: "Wi-Fi Station, client MQTT\nonMessage(on_message)" {class: proc}
+reg: "regim = GAS_ONLY\npoz_vană = 100 %\nt_supratemp = 0" {class: proc}
 end: "loop()" {class: term}
 
 start -> ser -> flow -> act -> net -> reg -> end

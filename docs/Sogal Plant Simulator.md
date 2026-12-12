@@ -137,7 +137,7 @@ state that can disagree.
 
 Pins are the contract between firmware and plant, so they are fixed in one
 place and read by both: `plant/sogal_sim/board.py` and
-`firmware/lib/Board/src/board.h` carry the same numbers.
+`firmware/lib/board/board.h` carry the same numbers.
 
 | Node | Signal                          | Direction (chip) | Kind       | Plant side                           | GPIO           |
 | ---- | ------------------------------- | ---------------- | ---------- | ------------------------------------ | -------------- |

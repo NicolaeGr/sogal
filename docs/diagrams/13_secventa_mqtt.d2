@@ -17,12 +17,12 @@ start: "Pornire" {
   b -> br: "CONNECT „sogal-B”, LWT: valves/status online=false"
   br -> b: "CONNACK"
   b -> br: "SUBSCRIBE solar/telemetry, control/setpoint"
-  br -> b: "SUBACK; consemnul reținut, dacă există"
+  br -> b: "SUBACK + control/setpoint (retain)"
 }
-run: "Funcționare normală, la fiecare 5 s" {
+run: "Funcționare normală (5 s)" {
   a -> br: "PUBLISH solar/telemetry (QoS 0)"
   br -> b: "PUBLISH solar/telemetry"
-  b."T_rezervor salvat, date proaspete"
+  b."T_rez actualizat"
   b -> br: "PUBLISH valves/telemetry (QoS 0)"
   br -> op: "PUBLISH valves/telemetry"
 }
@@ -31,8 +31,8 @@ set: "Schimbarea consemnului" {
   br -> op: "PUBACK"
   br -> b: "PUBLISH control/setpoint 45"
 }
-fail: "Nodul A dispare fără DISCONNECT" {
+fail: "Nodul A deconectat brusc" {
   br -> br: "keep-alive expirat"
   br -> op: "PUBLISH LWT solar/status online=false"
-  b."după 30 s fără date: GAS_ONLY, vana pe rece,\nreglarea locală continuă"
+  b."30 s fără date → GAS_ONLY"
 }

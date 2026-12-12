@@ -12,7 +12,7 @@ _ESP_RIGHT = ["GND ", "IO23", "IO22/SCL", "TXD0", "RXD0", "IO21/SDA", "GND  ", "
 def esp32(node: str) -> PartDef:
     pins = [Pin(n, "L", i + 1) for i, n in enumerate(_ESP_LEFT)]
     pins += [Pin(n, "R", i + 1) for i, n in enumerate(_ESP_RIGHT)]
-    return PartDef("esp32_devkitc", "ESP32-DevKitC V4", "U", 14, 20, pins,
+    return PartDef(f"esp32_devkitc_{node.lower()}", "ESP32-DevKitC V4", "U", 14, 20, pins,
                    text=["ESP32-DevKitC V4", "ESP32-WROOM-32E", f"Nod {node}"])
 
 

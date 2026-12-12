@@ -1,4 +1,4 @@
-# Node A: setup() and loop(), firmware/src/nodea/main.cpp
+# Node A: setup() and loop(), firmware/src/node_a/main.cpp
 ...@style
 (** -> **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
 (** <-> **)[*]: {style: {stroke: "#222222"; font-color: "#111111"; font-size: 14}}
@@ -7,18 +7,17 @@
 direction: down
 
 start: Start {class: term}
-init: "Inițializare: Serial 115200 baud\nI²C pe GPIO21 (SDA), GPIO22 (SCL), 100 kHz" {class: proc}
-wifi: "Wi-Fi în modul Station: WiFi.begin(SSID, parolă)\nclient MQTT: broker, port 1883" {class: proc}
+init: "Serial 115200 baud\nI²C: SDA GPIO21, SCL GPIO22, 100 kHz" {class: proc}
+wifi: "Wi-Fi Station\nclient MQTT, port 1883" {class: proc}
 loop: "1" {class: conn}
 q_wifi: "Wi-Fi\nconectat?" {class: dec}
 q_mqtt: "MQTT\nconectat?" {class: dec}
-conn: "Testament (LWT) pe sogal/solar/status: online = false\nconectare ca „sogal-A”\npublicare online = true (QoS 1, reținut)" {class: proc}
-q_5s: "Au trecut 5 s de la\nultima publicare?" {class: dec}
-read: "Citire TMP117: rezervor 0x48, colector 0x49, ambiant 0x4A\n(eroare → −127 °C, calitate „fault”)" {class: io}
-lux: "Citire BH1750 0x23 (iradiere, lx)" {class: io}
-enc: "Formare mesaj JSON: v, node = A, seq, valori, calitate" {class: proc}
-pub: "Publicare sogal/solar/telemetry (QoS 0)\nși sogal/solar/status (QoS 1, reținut)" {class: io}
-mloop: "mqtt.loop(): keep-alive, mesaje primite" {class: proc}
+conn: "LWT: solar/status, online = false\nCONNECT „sogal-A”\nPUBLISH solar/status, online = true" {class: proc}
+q_5s: "t − t_pub ≥ 5 s?" {class: dec}
+read: "Citire TMP117 0x48, 0x49, 0x4A\neroare: −127 °C, „fault”" {class: io}
+enc: "Formare mesaj JSON" {class: proc}
+pub: "PUBLISH solar/telemetry (QoS 0)\nPUBLISH solar/status (QoS 1, retain)" {class: io}
+mloop: "mqtt.loop()" {class: proc}
 back1: "1" {class: conn}
 back2: "1" {class: conn}
 
@@ -30,5 +29,5 @@ q_mqtt -> conn: Nu
 conn -> mloop
 q_5s -> read: Da
 q_5s -> mloop: Nu
-read -> lux -> enc -> pub -> mloop
+read -> enc -> pub -> mloop
 mloop -> back2
