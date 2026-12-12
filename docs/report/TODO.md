@@ -55,10 +55,34 @@ Stare la 11.12.2026: raportul se generează complet (60 p.), cu rezultatele pent
 https://claude.ai/artifact/An8pm6GtjmVm312btRCRZj (14 slide-uri, varianta C).
 De actualizat după scenarii: slide-ul 12 (rândurile `nod_a` și `latenta`).
 
-## Constatare în `latenta` (12.12.2026)
+## Constatare în `latenta` (12.12.2026), cauză găsită
 
-- `rezumat.md` nu are nicio schimbare de regim, iar în `mqtt.csv` apare o singură pereche
-  de mesaje `valves/telemetry`: rularea pare stricată (Nodul B aproape nu a publicat sau
-  nu a ieșit din GAS_ONLY). De verificat `serial_b.log` și `broker.log` și de repetat
-  scenariul înainte de a-l pune în raport sau pe slide-ul 12. Până atunci, NU marca
-  `latenta` ca trecut.
+- Nu e o problemă de prospețime a datelor: nodurile nu au rămas conectate deloc.
+  Nodul A s-a reconectat de ~9 900 de ori în 10 min (brokerul trimite CONNACK, clientul
+  închide imediat); Nodul B a încercat cu backoff (2, 3, 5 … 30 s) și a eșuat de fiecare dată.
+- Cauza de mediu: scenariile rulează cu `--rate 0`, deci ceasurile emulate nu sunt legate
+  de timpul real (în medie ~0,45×, dar neuniform: pornesc în viteză cât firmware-ul
+  așteaptă în rețea). Întârzierea Toxiproxy e în timp real, iar biblioteca MQTT
+  (256dpi/MQTT) renunță după 1000 ms de ceas emulat la CONNACK/PUBACK. 600–800 ms reali
+  de dus-întors ajung să depășească 1 s emulat. Aceeași lipsă de sincronizare explică
+  și deriva de 1,8× din `nod_a`.
+- Reparare în mediul de test: rularea cu ritm fix, pe care emulatoarele îl pot ține
+  (de ex. `--rate 0.25`), iar latența Toxiproxy scalată cu ritmul
+  (`ms_real = ms / rate`, la fel jitter-ul), ca 300 ms să însemne 300 ms de ceas emulat.
+  De repetat `latenta` și `nod_a` așa.
+- Slăbiciuni reale de firmware scoase la iveală (de decis dacă se repară sau se trec la
+  limitări):
+  - timeout-ul implicit de 1 s al bibliotecii e la limită pentru 300 ± 100 ms pe sens
+    (RTT până la 800 ms); `mqtt.setTimeout(3000)` pe ambele noduri;
+  - Nodul A nu are backoff la reconectare (reîncearcă în buclă strânsă, ~16 conexiuni/s);
+    de copiat schema din Nodul B;
+  - Nodul A publică `status` cu QoS1 la fiecare 5 s, ceea ce blochează bucla cât așteaptă PUBACK.
+- Până la rerulare, NU marca `latenta` ca trecut.
+
+## Alte observații de la agentul de teste (12.12.2026)
+
+- `baseline`: eroarea maximă de 2,69 °C vine din saltul de consemn 42 → 45 °C la 480 s;
+  în rezumat, eroarea din BLEND de calculat separat înainte și după salt.
+- `docs/results` are 59 MB în commit (jurnale, CSV-uri): jurnalele brute în `.gitignore`,
+  păstrate doar graficele, rezumatele și capturile.
+- De revăzut graficele și capturile camerei de control pentru toate cele cinci rulări.
