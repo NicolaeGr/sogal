@@ -583,8 +583,11 @@ def scrie(d, root: Path, results: Path):
         "vanei, starea încălzitorului pe gaz. Modelul se leagă de cele două emulatoare ESP32 "
         "prin magistrala de co-simulare a `esp-emu`: răspunde la tranzacțiile I²C ca senzorii "
         "TMP117, generează impulsurile debitmetrului pe GPIO34 și urmărește pinii releelor, "
-        "din care integrează poziția reală a vanei. Tot el ține ceasul ambelor emulatoare, ca "
-        "procesoarele și fizica să avanseze în același ritm.".replace("{F}", "Figura 5.1"))
+        "din care integrează poziția reală a vanei. Modelul poate fi rulat cu un ritm fix "
+        "(secunde simulate pe secundă reală) sau cât de repede pot emulatoarele; în al doilea "
+        "caz, folosit la testele din capitolul 7, ceasurile celor două noduri nu sunt legate "
+        "strict de model și se pot abate puțin de la el, de exemplu cât timp un nod așteaptă "
+        "blocat o conexiune.".replace("{F}", "Figura 5.1"))
     d.image(dia / "12_structura_simulare.png", n.f(), "Structura mediului de simulare",
             width_cm=13)
     d.p("MQTT nu este folosit pentru a „trimite” valori de senzori: firmware-ul citește "
