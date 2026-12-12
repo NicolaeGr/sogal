@@ -6,12 +6,18 @@
 #include "sensors.h"
 
 #define PUBLISH_MS 5000
+#define BACKOFF_MIN_MS 1000
+#define BACKOFF_MAX_MS 30000
+/* The library gives up on a CONNACK or PUBACK after 1 s by default, too
+ * little for a slow Wi-Fi link (300 ms each way is not unusual). */
+#define MQTT_TIMEOUT_MS 3000
 
 static WiFiClient net;
 static MQTTClient mqtt(512, 512);
 
 static unsigned seq = 0;
 static unsigned long last_publish_ms = 0;
+static unsigned long next_connect_ms = 0, backoff_ms = BACKOFF_MIN_MS;
 
 static void publish_status(bool online)
 {
@@ -28,6 +34,23 @@ static void connect_mqtt()
     if (mqtt.connect("sogal-A")) {
         publish_status(true);
         Serial.printf("[%lu] mqtt connected\n", millis());
+    } else {
+        Serial.printf("[%lu] mqtt connect failed\n", millis());
+    }
+}
+
+/* Reconnect with exponential backoff, 1 s to 30 s, so a broken link does not
+ * turn into a tight loop of connection attempts against the broker. */
+static void service_network(unsigned long now)
+{
+    if ((long)(now - next_connect_ms) < 0)
+        return;
+    connect_mqtt();
+    if (mqtt.connected()) {
+        backoff_ms = BACKOFF_MIN_MS;
+    } else {
+        next_connect_ms = millis() + backoff_ms;
+        backoff_ms = min(backoff_ms * 2, (unsigned long)BACKOFF_MAX_MS);
     }
 }
 
@@ -53,19 +76,19 @@ void setup()
     WiFi.mode(WIFI_STA);
     WiFi.begin(WIFI_SSID, WIFI_PASS);
     mqtt.begin(BROKER_HOST, BROKER_PORT, net);
+    mqtt.setTimeout(MQTT_TIMEOUT_MS);
 }
 
 void loop()
 {
     if (WiFi.status() != WL_CONNECTED)
         return;
+    unsigned long now = millis();
     if (!mqtt.connected()) {
-        connect_mqtt();
-        mqtt.loop();
+        service_network(now);
         return;
     }
 
-    unsigned long now = millis();
     if (now - last_publish_ms >= PUBLISH_MS) {
         last_publish_ms = now;
         solar_sample_t s = read_solar();

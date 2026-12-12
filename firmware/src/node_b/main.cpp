@@ -16,6 +16,8 @@
 #define SOLAR_FRESH_MS 30000UL
 #define BACKOFF_MIN_MS 1000
 #define BACKOFF_MAX_MS 30000
+/* The library default of 1 s is too short for a slow Wi-Fi link. */
+#define MQTT_TIMEOUT_MS 3000
 #define SETPOINT_MIN_C 30.0f
 #define SETPOINT_MAX_C 60.0f
 
@@ -197,6 +199,7 @@ void setup()
     WiFi.mode(WIFI_STA);
     WiFi.begin(WIFI_SSID, WIFI_PASS);
     mqtt.begin(BROKER_HOST, BROKER_PORT, net);
+    mqtt.setTimeout(MQTT_TIMEOUT_MS);
     mqtt.onMessage(on_message);
 
     regime_init(&fsm);
