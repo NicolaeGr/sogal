@@ -274,10 +274,12 @@ def scrie(d, root: Path, results: Path):
     d.h2("2.5 Algoritmii de rețea")
     d.p("Conectarea la broker în biblioteca MQTT folosită este blocantă: funcția așteaptă "
         "conexiunea TCP și răspunsul CONNACK. Ca un broker indisponibil să nu oprească "
-        "reglarea, Nodul B încearcă reconectarea cu pauză exponențială: 1 s, 2 s, 4 s și așa "
-        "mai departe, până la 30 s ({F}). Înainte de fiecare încercare releele vanei se "
-        "opresc, pentru ca servomotorul să nu continue să se miște necontrolat cât timp bucla "
-        "așteaptă.".replace("{F}", "Figura 2.8"))
+        "reglarea, nodurile încearcă reconectarea cu pauză exponențială: 1 s, 2 s, 4 s și așa "
+        "mai departe, până la 30 s ({F}). La Nodul B, înainte de fiecare încercare releele "
+        "vanei se opresc, pentru ca servomotorul să nu continue să se miște necontrolat cât "
+        "timp bucla așteaptă. Biblioteca renunță implicit după 1 s de așteptare a răspunsului "
+        "brokerului (CONNACK, PUBACK), prea puțin pe o rețea Wi-Fi lentă; ambele noduri o "
+        "configurează la 3 s.".replace("{F}", "Figura 2.8"))
     d.image(dia / "07_nod_b_retea.png", n.f(), "Schema bloc a întreținerii conexiunii MQTT "
             "a Nodului B", width_cm=10)
     d.p("Mesajele primite sunt tratate de funcția `on_message` ({F}). O temperatură a "
@@ -389,7 +391,7 @@ def scrie(d, root: Path, results: Path):
               "prin TCP pentru pini, I²C și ceas"],
              ["Python 3 (sogal-sim)", "modelul instalației, camera de control web, scripturile "
               "de test"],
-             ["Toxiproxy", "întreruperea și întârzierea legăturii fiecărui nod cu brokerul"],
+             ["Toxiproxy", "întreruperea legăturii fiecărui nod cu brokerul"],
              ["GCC (cod nativ)", "testele unitare ale logicii de control și ale protocolului"],
              ["Fritzing", "schemele electrice de principiu"],
              ["D2", "schemele bloc, schemele de structură și diagrama de secvență"],
@@ -493,7 +495,7 @@ def scrie(d, root: Path, results: Path):
         "`lib/` sunt comune. Datele rețelei (SSID, parolă, adresa și portul brokerului) se dau "
         "ca macrouri la compilare. Configurațiile `nodea-lab` și `nodeb-lab` sunt identice, dar "
         "trimit fiecare nod la broker printr-un port Toxiproxy separat, ca un test să poată "
-        "tăia sau încetini legătura unui singur nod.")
+        "tăia legătura unui singur nod.")
     d.h2("5.2 Topicurile și mesajele MQTT")
     d.p("Toate topicurile sunt sub rădăcina `sogal/`. Fiecare nod publică un singur mesaj "
         "JSON cu toate valorile, nu câte un topic pentru fiecare senzor: un mesaj este "
@@ -670,8 +672,8 @@ def scrie(d, root: Path, results: Path):
            "protocol tests passed")
     d.h2("7.2 Compilarea firmware-ului")
     d.code("pio run -e nodea -e nodeb",
-           "nodea: RAM 15.8% (51624 / 327680 B), Flash 75.0% (983245 / 1310720 B)  SUCCESS\n"
-           "nodeb: RAM 15.9% (52200 / 327680 B), Flash 76.0% (996081 / 1310720 B)  SUCCESS")
+           "nodea: RAM 15.8% (51632 / 327680 B), Flash 75.0% (983385 / 1310720 B)  SUCCESS\n"
+           "nodeb: RAM 15.9% (52200 / 327680 B), Flash 76.0% (996113 / 1310720 B)  SUCCESS")
     d.h2("7.3 Scenariile de test")
     d.p("Fiecare scenariu este rulat automat de scriptul `scripts/scenario.py`. Scriptul "
         "pornește un broker Mosquitto propriu, câte un Toxiproxy în fața legăturii fiecărui "
@@ -701,7 +703,7 @@ def scrie(d, root: Path, results: Path):
         "înțeles, de testat și de explicat. Precompensarea din ecuația amestecului face "
         "majoritatea muncii; componenta PI corectează doar câteva procente.",
         "Regula „reglarea locală, rețeaua doar pentru informare” s-a confirmat în teste: la "
-        "oprirea brokerului, la tăierea legăturii Nodului A și pe o rețea cu întârzieri mari, "
+        "oprirea brokerului și la tăierea legăturii Nodului A "
         "temperatura apei a rămas în limite sigure, iar sistemul a revenit singur la "
         "funcționarea normală.",
         "Mecanismele MQTT (QoS 1 cu mesaje reținute pentru stare și consemn, QoS 0 pentru "
@@ -831,10 +833,6 @@ SCENARII = [
      "La 360 s senzorul de amestec al Nodului B este deconectat de pe magistrala I²C, iar la "
      "420 s este reconectat. Nodul B trebuie să treacă imediat în FAULT, să ducă vana pe apă "
      "rece și să revină în GAS_ONLY după 60 s fără defect."),
-    ("latenta", "Rețea degradată: 300 ms ± 100 ms pe ambele legături",
-     "Pe toată durata testului fiecare pachet dintre noduri și broker este întârziat cu "
-     "300 ms ± 100 ms. Pentru că reglarea este locală, calitatea ei trebuie să fie aceeași ca "
-     "în scenariul de referință, iar regimurile trebuie să se schimbe la fel."),
 ]
 
 
@@ -908,5 +906,4 @@ def _asteptat(key):
         "broker": "GAS_ONLY după 30 s fără date; reconectare automată",
         "nod_a": "LWT publicat; GAS_ONLY după 30 s; revenire după refacerea legăturii",
         "senzor_b": "FAULT imediat, vana pe rece; GAS_ONLY după 60 s fără defect",
-        "latenta": "reglare și regimuri ca în scenariul de referință",
     }[key]
