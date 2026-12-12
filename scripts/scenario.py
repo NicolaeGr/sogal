@@ -364,7 +364,9 @@ def report(name, out: Path):
     t = [float(r["t_s"]) for r in rows]
     col = lambda k: [float(r[k]) for r in rows]
     events = list(csv.DictReader(open(out / "events.csv")))
-    regs = serial_regimes(out / "serial_b.log")
+    # Lines logged after the scenario's end come from the shutdown (the plant
+    # stops answering I2C before the emulators are killed), not from the test.
+    regs = [r for r in serial_regimes(out / "serial_b.log") if r[0] <= sc["duration"]]
 
     # serial millis() starts at boot, slightly before plant t=0: align on the
     # first regime-relevant timestamp by assuming boot == plant start.
@@ -428,6 +430,10 @@ def report(name, out: Path):
     lines += [f"| {ts:.0f} | {a} | {b} |" for ts, a, b in regs]
     blend = [(s, e) for (s, v), (e, _) in zip(zip(reg_t, reg_v), zip(reg_t[1:], reg_v[1:]))
              if v == "BLEND"]
+    # A setpoint step is a new transient, not a control error: measure the
+    # stretch before it and the stretch after it (with its own settling) apart.
+    for x in sorted(float(e["t_s"]) for e in events if e["action"] == "setpoint"):
+        blend = [p for s, e in blend for p in ([(s, x), (x, e)] if s < x < e else [(s, e)])]
     lines += ["", "## Măsurători", ""]
     outs = col("outlet_c")
     lines.append(f"- T_ieșire maximă: {max(outs):.1f} °C" if outs else "- fără date")

@@ -16,7 +16,6 @@
 | 240 | TRIM | BLEND |
 | 390 | BLEND | GAS_ONLY |
 | 595 | GAS_ONLY | TRIM |
-| 711 | TRIM | FAULT |
 
 ## Măsurători
 

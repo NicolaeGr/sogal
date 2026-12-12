@@ -766,6 +766,7 @@ BIBLIOGRAFIE = [
 
 VERDICT = {
     "baseline": "trecut",
+    "nod_a": "trecut (vezi 7.6)",
     "senzor_b": "trecut",
     "broker": "trecut",
 }
@@ -779,10 +780,10 @@ OBSERVATII = {
         "TMV-ul limitează apa solară la 48 °C, peste consemn, deci gazul nu mai are ce "
         "completa. Până la sfârșitul testului gazul nu s-a mai aprins.",
         "În BLEND T_amestec rămâne la 42,3 °C, în interiorul zonei moarte de ±0,5 °C, iar "
-        "vana stă nemișcată la circa 81 %. Eroarea medie în BLEND este 0,33 °C.",
+        "vana stă nemișcată la circa 81 %. Eroarea medie în BLEND este 0,31 °C.",
         "La 480 s consemnul de 45 °C ajunge la Nodul B prin MQTT; vana se deschide în circa "
-        "12 s până la 91 %, iar T_amestec se stabilizează la 45,3 °C. Eroarea maximă de "
-        "2,69 °C din măsurători este chiar saltul de consemn, nu o abatere a reglării.",
+        "12 s până la 91 %, iar T_amestec se stabilizează la 45,3 °C. Măsurată separat după "
+        "salt (cu 60 s de stabilizare), eroarea medie este 0,28 °C, la fel de mică.",
     ],
     "broker": [
         "Brokerul se oprește la 360 s. Ultimul mesaj al Nodului A ajunsese chiar înainte, "
@@ -802,6 +803,29 @@ OBSERVATII = {
         "rezervorul peste 30 °C, sistemul revine în TRIM și vana se deschide din nou spre solar.",
         "Prețul acestei strategii prudente este că, pe durata căderii brokerului, apa a "
         "fost încălzită cu gaz deși rezervorul solar era fierbinte.",
+    ],
+    "nod_a": [
+        "În momentul tăierii (360 s) brokerul publică mesajul de testament al Nodului A, "
+        "`online: false` pe `sogal/solar/status`, deci operatorul vede imediat că nodul "
+        "de pe acoperiș a dispărut, fără să aștepte vreun timeout al aplicației.",
+        "Ultimele date ale Nodului A sunt de la 356 s; Nodul B trece din BLEND în GAS_ONLY "
+        "la 390 s (30 s fără date proaspete plus evaluarea la 5 s), iar gazul preia "
+        "încălzirea: la robinet apa rămâne la 45 °C.",
+        "La 480 s legătura este refăcută, Nodul A se reconectează în aceeași secundă și "
+        "telemetria reîncepe. După 60 s cu date proaspete Nodul B revine în TRIM: în "
+        "telemetria MQTT schimbarea apare la 539 s. În tabelul de mai sus apare 595 s, "
+        "pentru că momentele din monitorul serial sunt luate după ceasul emulat al "
+        "Nodului B, care în timpul tăierii a mers mai repede decât modelul.",
+        "Aceeași diferență de ceas a făcut ca poziția estimată a vanei să ajungă la 0 % în "
+        "timp ce vana reală stătea la 32 %. La revenirea în TRIM vana reală a fost deci "
+        "înaintea estimării, iar T_amestec a urcat până la 47,7 °C (627 s) înainte să revină "
+        "la consemn; tot de aici vin cele 33 de schimbări ale comenzii releelor, față de "
+        "circa 10 în celelalte teste. Valoarea rămâne sub limita de 50 °C, iar cauza este "
+        "mediul de simulare, nu logica de control.",
+        "Testul arată totuși o limită reală: poziția vanei este doar estimată și se poate "
+        "abate de la cea reală. O îmbunătățire simplă ar fi ca, la o comandă spre capătul "
+        "cursei, releul să rămână pornit încă o cursă completă, ca estimarea să se "
+        "resincronizeze.",
     ],
     "senzor_b": [
         "În aceeași secundă în care senzorul de amestec dispare (360 s), Nodul B trece din "

@@ -17,5 +17,6 @@
 ## Măsurători
 
 - T_ieșire maximă: 45.3 °C
-- BLEND 240–720 s (după 60 s de stabilizare): eroare medie |T_amestec − consemn| = 0.33 °C, maximă 2.69 °C
+- BLEND 240–480 s (după 60 s de stabilizare): eroare medie |T_amestec − consemn| = 0.31 °C, maximă 0.31 °C
+- BLEND 480–720 s (după 60 s de stabilizare): eroare medie |T_amestec − consemn| = 0.28 °C, maximă 0.28 °C
 - schimbări ale comenzii releelor: 10
