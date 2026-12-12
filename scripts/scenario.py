@@ -152,11 +152,12 @@ class Lab:
 
     def start(self, start_time):
         fw = ROOT / "firmware"
-        subprocess.run(["pio", "run", "-d", str(fw), "-e", "nodea-lab", "-e", "nodeb-lab"],
-                       check=True, stdout=subprocess.DEVNULL)
-        for env in ("nodea-lab", "nodeb-lab"):
-            subprocess.run([str(ROOT / "scripts" / "merge-emu.sh"), env], check=True,
-                           stdout=subprocess.DEVNULL)
+        if not os.environ.get("SOGAL_SKIP_BUILD"):
+            subprocess.run(["pio", "run", "-d", str(fw), "-e", "nodea-lab", "-e", "nodeb-lab"],
+                           check=True, stdout=subprocess.DEVNULL)
+            for env in ("nodea-lab", "nodeb-lab"):
+                subprocess.run([str(ROOT / "scripts" / "merge-emu.sh"), env], check=True,
+                               stdout=subprocess.DEVNULL)
         self.broker_start()
         self.spawn("toxi", ["toxiproxy-server", "-port", str(TOXI_API)], "toxiproxy.log")
         wait_port(TOXI_API)

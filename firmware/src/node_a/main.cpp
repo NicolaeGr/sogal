@@ -11,6 +11,9 @@
 /* The library gives up on a CONNACK or PUBACK after 1 s by default, too
  * little for a slow Wi-Fi link (300 ms each way is not unusual). */
 #define MQTT_TIMEOUT_MS 3000
+#ifndef MQTT_KEEPALIVE_S
+#define MQTT_KEEPALIVE_S 10
+#endif
 
 static WiFiClient net;
 static MQTTClient mqtt(512, 512);
@@ -77,6 +80,7 @@ void setup()
     WiFi.begin(WIFI_SSID, WIFI_PASS);
     mqtt.begin(BROKER_HOST, BROKER_PORT, net);
     mqtt.setTimeout(MQTT_TIMEOUT_MS);
+    mqtt.setKeepAlive(MQTT_KEEPALIVE_S);
 }
 
 void loop()

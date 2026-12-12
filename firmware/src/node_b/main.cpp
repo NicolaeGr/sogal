@@ -18,6 +18,9 @@
 #define BACKOFF_MAX_MS 30000
 /* The library default of 1 s is too short for a slow Wi-Fi link. */
 #define MQTT_TIMEOUT_MS 3000
+#ifndef MQTT_KEEPALIVE_S
+#define MQTT_KEEPALIVE_S 10
+#endif
 #define SETPOINT_MIN_C 30.0f
 #define SETPOINT_MAX_C 60.0f
 
@@ -200,6 +203,7 @@ void setup()
     WiFi.begin(WIFI_SSID, WIFI_PASS);
     mqtt.begin(BROKER_HOST, BROKER_PORT, net);
     mqtt.setTimeout(MQTT_TIMEOUT_MS);
+    mqtt.setKeepAlive(MQTT_KEEPALIVE_S);
     mqtt.onMessage(on_message);
 
     regime_init(&fsm);
