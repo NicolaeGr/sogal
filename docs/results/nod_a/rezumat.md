@@ -15,10 +15,10 @@
 | 120 | GAS_ONLY | TRIM |
 | 240 | TRIM | BLEND |
 | 390 | BLEND | GAS_ONLY |
-| 595 | GAS_ONLY | TRIM |
+| 560 | GAS_ONLY | TRIM |
 
 ## Măsurători
 
-- T_ieșire maximă: 47.7 °C
+- T_ieșire maximă: 45.0 °C
 - BLEND 240–390 s (după 60 s de stabilizare): eroare medie |T_amestec − consemn| = 0.31 °C, maximă 0.31 °C
-- schimbări ale comenzii releelor: 33
+- schimbări ale comenzii releelor: 12

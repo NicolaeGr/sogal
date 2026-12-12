@@ -495,7 +495,10 @@ def scrie(d, root: Path, results: Path):
         "`lib/` sunt comune. Datele rețelei (SSID, parolă, adresa și portul brokerului) se dau "
         "ca macrouri la compilare. Configurațiile `nodea-lab` și `nodeb-lab` sunt identice, dar "
         "trimit fiecare nod la broker printr-un port Toxiproxy separat, ca un test să poată "
-        "tăia legătura unui singur nod.")
+        "tăia legătura unui singur nod. Tot ele ridică intervalul keep-alive MQTT de la 10 s la "
+        "30 s: emulatorul rulează de circa trei ori mai încet decât timpul real, așa că cele "
+        "5 s dintre două mesaje ale Nodului A ajung la 13–16 s reale, iar brokerul ar "
+        "deconecta nodul după 15 s fără niciun pachet primit.")
     d.h2("5.2 Topicurile și mesajele MQTT")
     d.p("Toate topicurile sunt sub rădăcina `sogal/`. Fiecare nod publică un singur mesaj "
         "JSON cu toate valorile, nu câte un topic pentru fiecare senzor: un mesaj este "
@@ -672,8 +675,8 @@ def scrie(d, root: Path, results: Path):
            "protocol tests passed")
     d.h2("7.2 Compilarea firmware-ului")
     d.code("pio run -e nodea -e nodeb",
-           "nodea: RAM 15.8% (51632 / 327680 B), Flash 75.0% (983385 / 1310720 B)  SUCCESS\n"
-           "nodeb: RAM 15.9% (52200 / 327680 B), Flash 76.0% (996113 / 1310720 B)  SUCCESS")
+           "nodea: RAM 15.8% (51632 / 327680 B), Flash 75.0% (983417 / 1310720 B)  SUCCESS\n"
+           "nodeb: RAM 15.9% (52200 / 327680 B), Flash 76.0% (996149 / 1310720 B)  SUCCESS")
     d.h2("7.3 Scenariile de test")
     d.p("Fiecare scenariu este rulat automat de scriptul `scripts/scenario.py`. Scriptul "
         "pornește un broker Mosquitto propriu, câte un Toxiproxy în fața legăturii fiecărui "
@@ -681,7 +684,9 @@ def scrie(d, root: Path, results: Path):
         "execută evenimentele scenariului la momente fixe de timp simulat. În paralel "
         "înregistrează starea reală a instalației la fiecare 0,5 s, toate mesajele MQTT, "
         "monitoarele seriale ale nodurilor și jurnalul brokerului. Simularea pornește la ora "
-        "14:00, cu rezervorul solar fierbinte.")
+        "14:00, cu rezervorul solar fierbinte. Cele patru scenarii rulează în paralel, fiecare "
+        "într-un spațiu de nume de rețea Linux separat (`unshare`), ca porturile fixe ale "
+        "brokerului și ale emulatoarelor să nu se ciocnească.")
     d.p("Fiecare grafic de mai jos are trei părți: sus temperaturile apei (caldă după TMV, "
         "amestecată, la ieșire după gaz, rece și consemnul), la mijloc poziția reală a vanei și "
         "intervalele în care arde gazul, jos regimul raportat de Nodul B. Liniile verticale "
@@ -713,6 +718,10 @@ def scrie(d, root: Path, results: Path):
         "generează impulsuri, a permis testarea firmware-ului real, fără nicio versiune "
         "„de simulare”, și repetarea exactă a defectelor de senzor și de rețea, lucru greu "
         "de făcut pe o instalație adevărată.",
+        "Testele au scos la iveală și o limită a firmware-ului: poziția vanei este doar "
+        "estimată din timpul de funcționare al releelor, iar la căderea brokerului estimarea "
+        "s-a abătut cu 8 % de la poziția reală. Siguranța nu este afectată, dar estimarea "
+        "ar trebui actualizată numai cât releul este pornit și resincronizată la capătul cursei.",
         "Parametrii modelului sunt luați din fișe tehnice și estimări, nu măsurați pe o "
         "instalație reală. O instalare reală ar cere măsurarea întârzierilor termice, "
         "reacordarea regulatorului și lucrări autorizate la partea de gaz; vana termostatică "
@@ -766,7 +775,7 @@ BIBLIOGRAFIE = [
 
 VERDICT = {
     "baseline": "trecut",
-    "nod_a": "trecut (vezi 7.6)",
+    "nod_a": "trecut",
     "senzor_b": "trecut",
     "broker": "trecut",
 }
@@ -779,28 +788,37 @@ OBSERVATII = {
         "Pe la 210 s apa amestecată atinge consemnul și încălzitorul pe gaz se stinge: "
         "TMV-ul limitează apa solară la 48 °C, peste consemn, deci gazul nu mai are ce "
         "completa. Până la sfârșitul testului gazul nu s-a mai aprins.",
-        "În BLEND T_amestec rămâne la 42,3 °C, în interiorul zonei moarte de ±0,5 °C, iar "
-        "vana stă nemișcată la circa 81 %. Eroarea medie în BLEND este 0,31 °C.",
+        "În BLEND T_amestec rămâne la 42,06 °C, în interiorul zonei moarte de ±0,5 °C, iar "
+        "vana stă nemișcată la 80 %. Eroarea medie în BLEND este 0,06 °C.",
         "La 480 s consemnul de 45 °C ajunge la Nodul B prin MQTT; vana se deschide în circa "
-        "12 s până la 91 %, iar T_amestec se stabilizează la 45,3 °C. Măsurată separat după "
-        "salt (cu 60 s de stabilizare), eroarea medie este 0,28 °C, la fel de mică.",
+        "12 s până la 90 %, T_amestec urcă cel mult la 45,2 °C (503 s) și se stabilizează la "
+        "45,03 °C. Măsurată separat după salt (cu 60 s de stabilizare), eroarea medie este "
+        "0,03 °C.",
     ],
     "broker": [
-        "Brokerul se oprește la 360 s. Ultimul mesaj al Nodului A ajunsese chiar înainte, "
-        "așa că Nodul B trece din BLEND în GAS_ONLY la 386 s: 30 s fără date proaspete, "
-        "plus cel mult 5 s până la următoarea evaluare a regimului.",
+        "Brokerul se oprește la 360 s. Ultimul mesaj al Nodului A ajunsese la 356 s, așa că "
+        "Nodul B trece din BLEND în GAS_ONLY la 390 s: 30 s fără date proaspete, plus cel "
+        "mult 5 s până la următoarea evaluare a regimului.",
         "Până la trecerea în GAS_ONLY reglarea continuă normal, fără broker: T_amestec "
         "rămâne la 42,3 °C. După trecere vana se închide spre apă rece, iar gazul preia "
-        "încălzirea; T_ieșire maximă pe tot testul a fost 45,0 °C.",
-        "Monitorul serial al Nodului B arată încercările de reconectare la 361, 363, 366, "
-        "371, 380, 397, 428 și 459 s, adică pauze de 2, 3, 5, 9, 17 și apoi 31 s. Brokerul "
-        "repornește la 480 s, iar nodul se reconectează la 489 s, la următoarea încercare "
-        "programată.",
-        "Pe graficul poziției vanei se văd mici opriri în timpul închiderii (de exemplu la "
-        "427 s și 459 s): în timpul unei încercări de conectare blocante releele sunt oprite "
-        "intenționat.",
-        "După reconectare telemetria Nodului A ajunge din nou, iar la 546 s, după 60 s cu "
-        "rezervorul peste 30 °C, sistemul revine în TRIM și vana se deschide din nou spre solar.",
+        "încălzirea (aprins la 405 s); T_ieșire maximă pe tot testul a fost 45,0 °C.",
+        "Monitorul serial al Nodului B arată încercările de reconectare la 363, 367, 372, "
+        "379, 390, 409, 442 și 475 s: pauzele cresc exponențial până la limita de 30 s, la "
+        "care se adaugă cele 3 s cât așteaptă fiecare încercare. Brokerul repornește la "
+        "480 s; Nodul A se reconectează la 488 s, iar Nodul B la 505 s, la următoarea "
+        "încercare programată.",
+        "Pe graficul poziției vanei se văd opriri scurte în timpul închiderii (la circa "
+        "409, 442 și 475 s): cât timp așteaptă o conectare blocantă, Nodul B oprește "
+        "intenționat releele.",
+        "Aceste opriri scot la iveală o limită reală: estimarea poziției vanei a continuat "
+        "să scadă și cât timp releele erau oprite, așa că nodul a considerat vana închisă "
+        "complet, deși ea s-a oprit la 8 % (circa 9 s de opriri, la 0,83 %/s). Abaterea nu "
+        "afectează siguranța, dar arată că poziția este doar estimată. Remedierea: estimarea "
+        "să fie actualizată numai cât releul este efectiv pornit, iar la o comandă spre "
+        "capătul cursei releul să rămână pornit încă o cursă completă, ca estimarea să se "
+        "resincronizeze.",
+        "După reconectare telemetria Nodului A ajunge din nou la Nodul B, iar la 562 s, după "
+        "60 s cu date proaspete, sistemul revine în TRIM și vana se deschide din nou spre solar.",
         "Prețul acestei strategii prudente este că, pe durata căderii brokerului, apa a "
         "fost încălzită cu gaz deși rezervorul solar era fierbinte.",
     ],
@@ -808,24 +826,18 @@ OBSERVATII = {
         "În momentul tăierii (360 s) brokerul publică mesajul de testament al Nodului A, "
         "`online: false` pe `sogal/solar/status`, deci operatorul vede imediat că nodul "
         "de pe acoperiș a dispărut, fără să aștepte vreun timeout al aplicației.",
-        "Ultimele date ale Nodului A sunt de la 356 s; Nodul B trece din BLEND în GAS_ONLY "
+        "Ultimele date ale Nodului A sunt de la 358 s; Nodul B trece din BLEND în GAS_ONLY "
         "la 390 s (30 s fără date proaspete plus evaluarea la 5 s), iar gazul preia "
-        "încălzirea: la robinet apa rămâne la 45 °C.",
-        "La 480 s legătura este refăcută, Nodul A se reconectează în aceeași secundă și "
-        "telemetria reîncepe. După 60 s cu date proaspete Nodul B revine în TRIM: în "
-        "telemetria MQTT schimbarea apare la 539 s. În tabelul de mai sus apare 595 s, "
-        "pentru că momentele din monitorul serial sunt luate după ceasul emulat al "
-        "Nodului B, care în timpul tăierii a mers mai repede decât modelul.",
-        "Aceeași diferență de ceas a făcut ca poziția estimată a vanei să ajungă la 0 % în "
-        "timp ce vana reală stătea la 32 %. La revenirea în TRIM vana reală a fost deci "
-        "înaintea estimării, iar T_amestec a urcat până la 47,7 °C (627 s) înainte să revină "
-        "la consemn; tot de aici vin cele 33 de schimbări ale comenzii releelor, față de "
-        "circa 10 în celelalte teste. Valoarea rămâne sub limita de 50 °C, iar cauza este "
-        "mediul de simulare, nu logica de control.",
-        "Testul arată totuși o limită reală: poziția vanei este doar estimată și se poate "
-        "abate de la cea reală. O îmbunătățire simplă ar fi ca, la o comandă spre capătul "
-        "cursei, releul să rămână pornit încă o cursă completă, ca estimarea să se "
-        "resincronizeze.",
+        "încălzirea de la 404 s: la robinet apa rămâne la 45 °C.",
+        "Spre deosebire de căderea brokerului, Nodul B rămâne conectat tot timpul, deci "
+        "releele nu sunt oprite de încercări de reconectare: vana ajunge la capătul rece "
+        "(1 %) pe la 485 s.",
+        "La 480 s legătura este refăcută. Nodul A, aflat în pauza dintre două încercări, se "
+        "reconectează la următoarea încercare programată, iar telemetria reîncepe la 500 s. "
+        "După 60 s cu date proaspete, la 560 s, Nodul B revine în TRIM, iar T_amestec urcă "
+        "din nou spre consemn fără depășire.",
+        "Pe tot testul T_ieșire maximă a fost 45,0 °C, iar comanda releelor s-a schimbat de "
+        "12 ori, cât în celelalte teste.",
     ],
     "senzor_b": [
         "În aceeași secundă în care senzorul de amestec dispare (360 s), Nodul B trece din "
