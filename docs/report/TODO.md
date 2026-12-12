@@ -4,6 +4,13 @@ Stare la 11.12.2026: raportul se generează complet (60 p.), cu rezultatele pent
 `baseline`, `broker`, `senzor_b`. Scenariile rulează din arborele principal
 (`../solar-gas/docs/results/`), cu firmware-ul de dinainte de curățare.
 
+## Scenariul `latenta`: SCOS (12.12.2026)
+
+Emulatoarele merg cel mult la ~0,46× timp real, deci o rulare corectă (cu ritm fix)
+ar dura peste 22 min. Decizie: testul e scos din raport și din prezentare. Reparațiile de
+firmware pe care le-a scos la iveală sunt făcute (timeout 3 s, backoff la Nodul A, commit fc629de).
+Secțiunile de mai jos despre `latenta` rămân doar ca istoric.
+
 ## După ce se termină scenariile `nod_a` și `latenta`
 
 1. Citește `docs/results/nod_a/rezumat.md`, `serial_b.log`, `broker.log` și `grafic.png`;
@@ -53,7 +60,7 @@ Stare la 11.12.2026: raportul se generează complet (60 p.), cu rezultatele pent
 ## Prezentare
 
 https://claude.ai/artifact/An8pm6GtjmVm312btRCRZj (14 slide-uri, varianta C).
-De actualizat după scenarii: slide-ul 12 (rândurile `nod_a` și `latenta`).
+Slide-ul 12: rândul `latenta` scos; `nod_a` rămâne „trecut, de repetat”.
 
 ## Constatare în `latenta` (12.12.2026), cauză găsită
 
